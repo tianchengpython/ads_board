@@ -4,18 +4,20 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>广告数据看板</title>
-<script src="/static/theme.js"></script><!-- 放 head 尽早执行，减少黑夜模式闪白 -->
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23005BFF'/%3E%3Cpath d='M32 14a18 18 0 1 0 0 36 18 18 0 0 0 0-36zm0 9a9 9 0 1 1 0 18 9 9 0 0 1 0-18z' fill='%23fff'/%3E%3C/svg%3E" />
+<script src="/static/theme.js?v=23"></script><!-- 最先执行，避免切换主题后刷新闪屏 -->
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg?v=23" />
 <script src="/static/vendor/echarts.min.js"></script>
-<link rel="stylesheet" href="/static/dashboard.css" />
+<link rel="stylesheet" href="/static/dashboard.css?v=23" />
+<link rel="stylesheet" href="/static/tech.css?v=23" />
 </head>
-<body>
+<body class="rail"><!-- 默认收起侧栏，把宽度留给大屏 -->
+<canvas id="fxBg" aria-hidden="true"></canvas>
 <div class="app">
   <div class="backdrop" id="backdrop"></div>
 
   <aside class="side side-v2" id="side">
     <div class="brand">
-      <div class="logo">O</div>
+      <img class="logo" src="/static/logo.svg?v=23" alt="" width="34" height="34" />
       <div class="txt"><b>广告数据看板</b><span>Ozon · 测试数据</span></div>
     </div>
     <nav class="nav" id="nav">
@@ -25,7 +27,6 @@
         <a href="#adsku-trend" data-target="adsku-trend" title="广告 SKU 占比"><svg class="sv-ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5V10h6.5"/></svg><span class="sv-lbl">广告 SKU 占比</span></a>
         <a href="#detail" data-target="detail" title="指标明细"><svg class="sv-ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8.3h14M8 8.3V16"/></svg><span class="sv-lbl">指标明细</span></a>
         <a href="#alert-rules" data-target="alert-rules" title="预警规则"><svg class="sv-ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5l7 12.5H3L10 3.5zM10 8.5v3.2M10 13.8v.1"/></svg><span class="sv-lbl">预警规则</span></a>
-        <a href="#notes" data-target="notes" title="指标说明"><svg class="sv-ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="M10 9.3v4M10 6.7v.1"/></svg><span class="sv-lbl">指标说明</span></a>
       </div>
     </nav>
     <div class="sv-user">
@@ -36,11 +37,17 @@
   </aside>
 
   <div class="main">
+    <header class="hud">
+      <div class="hud-side">数据截至 <b id="hudDate">—</b></div>
+      <svg class="hud-wing" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14H300L340 38H400"/><path class="run" d="M0 14H300L340 38H400"/><path class="thin" d="M60 22H290L322 42"/></svg>
+      <h1><em>Ozon</em> 每日广告数据看板</h1>
+      <svg class="hud-wing flip" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14H300L340 38H400"/><path class="run" d="M0 14H300L340 38H400"/><path class="thin" d="M60 22H290L322 42"/></svg>
+      <div class="hud-side r"><b id="hudClock">--:--:--</b></div>
+    </header>
     <div class="topbar">
       <button class="icon-btn" id="toggleBtn" title="收起 / 展开侧栏" aria-label="切换侧栏">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3.5h12M2 8h12M2 12.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
-      <h1><em>Ozon</em> 每日广告数据看板</h1>
       <div class="filters">
         <div class="seg" id="rangeSeg">
           <button data-days="today">今日</button>
@@ -53,7 +60,7 @@
           <button data-days="custom" id="btnCustom">自定义</button>
         </div>
         <div class="datewrap">
-          <div class="control date" id="dateBox" title="点击选择时间范围"><span class="cal">📅</span><span id="dateLabel">—</span></div>
+          <div class="control date" id="dateBox" title="点击选择时间范围"><svg class="cal" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.2 1.5v3M10.8 1.5v3"/></svg><span id="dateLabel">—</span></div>
           <!-- 隐藏 input 承载当前自定义区间值;日历由 daterange.js 自绘,月份纯数字 -->
           <input type="hidden" id="dFrom"><input type="hidden" id="dTo">
           <div class="pop drp-pop" id="datePop"><div id="dpMount"></div></div>
@@ -67,7 +74,7 @@
           <div class="dd" id="skuDD"></div>
         </div>
         <button class="control btn-reset" id="resetBtn">重置</button>
-        <button type="button" class="icon-btn" data-theme-toggle></button>
+        <button type="button" class="icon-btn" data-theme-toggle><svg class="sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 20 20"><path d="M16.5 12.2A6.8 6.8 0 017.8 3.5a6.8 6.8 0 108.7 8.7z"/></svg></button>
       </div>
     </div>
 
@@ -76,125 +83,109 @@
       <div class="section-title" id="overview"><span class="bar"></span>数据概览 <small id="rangeHint"></small></div>
       <div class="kpis" id="kpis"></div>
 
-      <!-- Core + Risk -->
-      <div class="grid-2">
+      <!-- 大屏区：左右各两张趋势图，中间为投放→产出核心 -->
+      <div class="deck">
+        <div class="deck-col">
         <div class="panel" id="core-trend">
           <div class="phead"><div class="ptitle">核心趋势图</div>
-            <div class="psub">左轴：GMV金额 ｜ 右轴：广告费用占GMV %</div></div>
+            <div class="psub" title="左轴：GMV金额 ｜ 右轴：广告费用占GMV %">左轴：GMV金额 ｜ 右轴：广告费用占GMV %</div></div>
           <div class="legend" id="lg-core"></div>
           <div class="chart" id="ch-core"></div>
         </div>
-        <div class="panel" id="risk-trend">
-          <div class="phead"><div class="ptitle">风险趋势图</div>
-            <div class="psub">取消金额占比 / 退货金额占比（取消 / 退货金额 ÷ 总销售额GMV）%</div></div>
-          <div class="legend" id="lg-risk"></div>
-          <div class="chart" id="ch-risk"></div>
-        </div>
-      </div>
-
-      <!-- Rank + Ad -->
-      <div class="grid-2">
         <div class="panel" id="rank-trend">
           <div class="phead"><div class="ptitle">排名趋势图</div>
-            <div class="psub">Y轴：搜索/目录排名【反向轴，1名在上】</div></div>
+            <div class="psub" title="Y轴：搜索/目录排名【反向轴，1名在上】">Y轴：搜索/目录排名【反向轴，1名在上】</div></div>
           <div class="legend" id="lg-rank"></div>
           <div class="chart" id="ch-rank"></div>
         </div>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="stageCv" aria-hidden="true"></canvas>
+          <div class="stage-cap"><span>广告花费构成</span><span>各店 GMV</span></div>
+          <div class="stage-row">
+            <div class="nds" id="stageIn"></div>
+            <div class="core" id="stageCore"><span id="coreName">GMV</span><b id="coreVal">—</b><small id="coreSub"></small></div>
+            <div class="nds out" id="stageOut"></div>
+          </div>
+          <div class="alerts">
+            <div class="alerts-hd">店铺预警 <b id="alertCnt"></b><small>点一条查看该店明细</small></div>
+            <div class="alerts-list" id="alertList"></div>
+          </div>
+        </div>
+        <div class="deck-col">
+        <div class="panel" id="risk-trend">
+          <div class="phead"><div class="ptitle">风险趋势图</div>
+            <div class="psub" title="取消金额占比 / 退货金额占比（取消 / 退货金额 ÷ 总销售额GMV）%">取消金额占比 / 退货金额占比（取消 / 退货金额 ÷ 总销售额GMV）%</div></div>
+          <div class="legend" id="lg-risk"></div>
+          <div class="chart" id="ch-risk"></div>
+        </div>
         <div class="panel" id="ad-trend">
           <div class="phead"><div class="ptitle">广告效率趋势图</div>
-            <div class="psub">左轴：广告ROI ｜ 右轴：广告归因GMV占GMV %</div></div>
+            <div class="psub" title="左轴：广告ROI ｜ 右轴：广告归因GMV占GMV %">左轴：广告ROI ｜ 右轴：广告归因GMV占GMV %</div></div>
           <div class="legend" id="lg-ad"></div>
           <div class="chart" id="ch-ad"></div>
+        </div>
         </div>
       </div>
 
       <!-- 广告SKU占比趋势（折线图）：默认广告花费最高前10 SKU 每日占比；可切花费/销售 -->
       <div class="panel" id="adsku-trend">
-        <div class="phead"><div class="ptitle">广告SKU占比趋势</div>
-          <div class="psub">留空=广告花费前10 SKU；选店=该店全部有广告SKU；图含【总广告花费线(右轴₽)】；鼠标滑过看各SKU占比+中文名(前10附策略分组分解)；点图例某线→下方显示其SKU号可复制。输入SKU=该单品5个广告策略每日占比</div></div>
+        <div class="phead"><div class="ptitle">广告SKU占比趋势</div><div class="psub" id="adskuInfo">加载中…</div></div>
         <div class="adg-bar">
-          <input id="adskuSku" class="adg-input" placeholder="输入SKU看单品各策略占比；留空=广告花费前10 SKU" />
-          <button class="mini-btn" id="adskuGo">查询</button>
-          <button class="mini-btn" id="adskuClear">返回前10</button>
-          <div class="seg seg-mini" id="adskuMetric">
-            <button data-m="spend" class="on">花费占比</button>
-            <button data-m="sales">销售占比</button>
-          </div>
-          <span id="adskuInfo" class="adg-info">加载中…</span>
+          <div class="seg seg-mini" id="adskuMetric"><button data-m="spend" class="on">花费占比</button><button data-m="sales">销售占比</button></div>
+          <button class="mini-btn" id="adskuClear" style="display:none">‹ 返回 SKU 排行</button>
+          <span class="ask-find"><input id="adskuSku" class="adg-input" placeholder="输入 SKU 看它的广告策略" aria-label="输入 SKU 看它的广告策略"><button class="mini-btn" id="adskuGo">查询</button></span>
         </div>
-        <div id="adskuTotals" class="adg-totals" style="display:none"></div>
-        <div class="legend" id="lg-adsku"></div>
-        <div class="chart" id="ch-adsku"></div>
-        <div id="adskuPick" class="adg-totals" style="display:none"></div>
+        <div class="ask none" id="ask">
+          <div class="ask-l"><div class="ask-ring" id="askRing"></div><div class="ask-sum" id="askSum"></div></div>
+          <div class="ask-list" id="adskuList"></div>
+          <div class="ask-r"><div class="ask-head" id="askHead"></div><div class="chart" id="ch-adsku"></div><div class="ask-mix" id="askMix"></div></div>
+        </div>
       </div>
 
       <!-- Detail -->
       <div class="section-title" id="detail"><span class="bar"></span>指标明细
-        <small>店铺 → SKU → 每日 三层下钻，点击行展开；全店汇总单列</small>
-        <span class="tbl-tools">
-          <button class="mini-btn" id="expandAll">展开全部</button>
-          <button class="mini-btn" id="collapseAll">收起全部</button>
-        </span>
+        <small>点店铺看它的 SKU，点 SKU 看每天；点最右侧「预警 / 正常」看全部指标和建议</small>
       </div>
-      <div class="table-wrap">
-        <table id="detailTable">
-          <thead><tr>
-            <th>日期</th><th>店铺名称</th><th>店铺ID</th><th>SKU/货号</th><th>商品名称</th>
-            <th>搜索/目录排名</th><th>加购数量</th><th>总广告花费 (₽)</th><th>订购件数</th><th>GMV (₽)</th><th>广告费用占GMV</th><th>退货金额占比</th><th>广告ROI</th><th>取消金额 (₽)</th><th>取消金额占比</th><th>展示→点击转化</th>
-            <th>异常判断 / 运营动作</th><th>详情</th>
-          </tr></thead>
-          <tbody id="detailBody"></tbody>
-        </table>
-        <div class="foot-note">注：比率类均为占比 %。点行末的<b>异常徽标</b>可展开该行全部命中的预警和对应运营动作。总广告花费 = CPC 自动 + CPC 手动 + CPO 所选商品 + CPO 所有商品；账户级的「CPO 所有商品」归不到单品，单列为「（未归因广告）」一行。</div>
+      <div class="dt">
+        <div class="dt-shops" id="dtShops" role="group" aria-label="切换店铺"></div>
+        <div class="dt-bar" id="dtBar">
+          <div class="seg seg-mini" id="dtView"><button data-v="shop">按店铺</button><button data-v="sku">按 SKU</button><button data-v="day">按日期</button></div>
+          <div class="dt-crumb" id="dtCrumb"></div>
+          <label class="dt-warn"><input type="checkbox" id="dtWarn"><i></i>只看有预警</label>
+          <input class="adg-input dt-find" id="dtFind" type="search" aria-label="搜索明细" autocomplete="off">
+        </div>
+        <div class="dt-scroll" id="dtScroll">
+          <table id="detailTable"><thead id="detailHead"></thead><tbody id="detailBody"></tbody></table>
+        </div>
+        <div class="dt-foot" id="dtFoot"><span id="dtCount"></span><div class="dt-pager" id="dtPager"></div></div>
+        <div class="foot-note">注：点表头可排序，标色的数字是触发预警的指标。总广告花费 = CPC 自动 + CPC 手动 + CPO 所选商品 + CPO 所有商品；账户级的「CPO 所有商品」归不到单品，单列为「（未归因广告）」一行。</div>
       </div>
 
-      <!-- 预警规则说明（全字段口径 + 阈值 + 运营动作） -->
+      <!-- 预警规则：左侧环形雷达，右侧大图自动逐条轮播 -->
       <div class="section-title" id="alert-rules"><span class="bar"></span>预警规则 & 运营动作
-        <small>每个字段的预警口径、当前阈值与建议动作</small>
+        <small id="rlHint">每条规则的口径、阈值和建议动作</small>
+        <button type="button" class="mini-btn" id="rlPlay">❚❚ 暂停轮播</button>
       </div>
-      <div class="table-wrap" style="max-height:none">
-        <table id="ruleTable" style="min-width:820px">
-          <thead><tr>
-            <th>字段</th><th>类型</th><th>预警口径</th><th>当前阈值</th><th>为什么看</th><th>建议运营动作</th>
-          </tr></thead>
-          <tbody id="ruleBody"></tbody>
-        </table>
-      </div>
-
-      <!-- Notes -->
-      <div class="section-title" id="notes"><span class="bar"></span>数据 & 指标说明</div>
-      <div class="info-row">
-        <div class="info-card">
-          <h3>ⓘ 数据来源</h3>
-          <ul>
-            <li>当前全部是<b>虚构的测试数据</b>，存在 <code>data/test_data.json</code>，不连数据库。</li>
-            <li>按 <b>每天 × 每店 × SKU</b> 存原始量，比率实时计算。</li>
-            <li>最后一天始终对齐到<b>今天</b>，所以任何时候打开每个快捷区间都有数据。</li>
-          </ul>
-        </div>
-        <div class="info-card">
-          <h3>≣ 指标口径</h3>
-          <ul>
-            <li><b>广告ROI</b> = 广告归因GMV ÷ 广告花费</li>
-            <li><b>广告费用占GMV</b> = 广告花费 ÷ 全店GMV</li>
-            <li><b>广告归因GMV占GMV</b> = 广告归因销售额 ÷ 全店GMV。</li>
-            <li><b>取消金额占比 / 退货金额占比</b> = 取消(退货)销售额 ÷ 总销售额(GMV)（金额=件数×均价近似）。</li>
-            <li><b>搜索排名</b> 越小越靠前（图表用反向轴）。</li>
-          </ul>
-        </div>
+      <div class="rl" id="rl">
+        <div class="rl-board" id="rlBoard"></div>
+        <div class="rl-spot" id="rlSpot"></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- 明细行"详情"弹窗：列出主表未显示的字段 -->
+<!-- 明细抽屉：一行的预警建议和全部指标 -->
 <div id="detailModal" class="modal-mask" style="display:none">
-  <div class="modal-box">
-    <div class="modal-head"><span id="dmTitle">指标详情（其余字段）</span><button type="button" class="modal-x" id="dmClose">×</button></div>
-    <div class="modal-body" id="dmBody"></div>
-  </div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
+    <div class="drawer-head"><div><b id="dmTitle"></b><small id="dmSub"></small></div><button type="button" class="modal-x" id="dmClose" aria-label="关闭">×</button></div>
+    <div class="drawer-body" id="dmBody"></div>
+    <div class="drawer-foot"><button type="button" class="mini-btn" id="dmPrev">‹ 上一行</button><span id="dmPos"></span><button type="button" class="mini-btn" id="dmNext">下一行 ›</button></div>
+  </aside>
 </div>
 <script src="/static/daterange.js"></script>
-<script src="/static/app.js"></script>
+<script src="/static/fx.js?v=23"></script>
+<script src="/static/stage.js?v=23"></script>
+<script src="/static/app.js?v=23"></script>
 </body>
 </html>

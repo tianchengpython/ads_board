@@ -29,4 +29,5 @@ python main.py
 | `main.py` | 登录、接口、页面 |
 | `board.py` | 指标计算 |
 | `rules.py` | 预警规则和阈值 |
-| `web/` | 前端页面 |
+| `web/index.html`、`web/login.html` | 看板页、登录页 |
+| `web/static/` | `app.js` 取数和图表，`stage.js` 中央核心，`fx.js` 动效，`theme.js` 深色/白色主题切换；`dashboard.css` 布局，`tech.css` 外观（两套主题色表在文件开头），`login.css` 登录页；`logo.svg` 系统图标（侧栏、登录页、浏览器标签页共用） |

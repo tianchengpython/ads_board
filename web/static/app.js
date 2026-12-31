@@ -2,11 +2,18 @@
 (function () {
   "use strict";
 
-  var C = {
-    blue:"#3b7dff", blue2:"#9cc3ff", purple:"#8b5cf6", purple2:"#c9bcf7",
-    green:"#12b76a", green2:"#6fd6a0", amber:"#f79009", red:"#f04438",
-    axis:"#98a2b3", grid:"#eef0f4"
+  // 两套图表配色。同一指标在 KPI 卡和趋势图里同色；同图各线都按各自底色做过色弱可分辨校验
+  var PALETTE = {
+    dark: { blue:"#1f9bf5", adShare:"#e05fc8", adGmv:"#a07cf5", green:"#0fb67c", amber:"#d68a0b", red:"#f0506a",
+      axis:"#7f9bc4", grid:"rgba(96,150,230,.14)", ink:"#e8f2ff", sub:"#a9bfe0",
+      tipBg:"rgba(8,20,42,.96)", tipLine:"rgba(60,150,255,.5)", tipShadow:"0 0 24px rgba(31,155,245,.28)", pointer:"rgba(90,190,255,.7)",
+      glow:.75, glowBlur:10, glowY:0, ramp:["#34e0ff","#2590ff","#8a6cff"], dotEdge:"#eaf6ff" },
+    light: { blue:"#1677e6", adShare:"#d13fb4", adGmv:"#7c4fe0", green:"#0a9464", amber:"#cf7f00", red:"#d42a4a",
+      axis:"#5f7aa3", grid:"rgba(50,110,200,.16)", ink:"#0f2a52", sub:"#43608c",
+      tipBg:"rgba(255,255,255,.98)", tipLine:"rgba(50,120,220,.35)", tipShadow:"0 12px 32px rgba(30,80,160,.20)", pointer:"rgba(22,119,230,.6)",
+      glow:.30, glowBlur:7, glowY:5, ramp:["#0aa5dc","#1b68e6","#7a48dd"], dotEdge:"#ffffff" }
   };
+  var C = PALETTE[THEME.isLight()?"light":"dark"];
 
   var SHOP_OPTS = [], SKU_OPTS = [];               // 下拉项（来自 /shops /skus）
   var ME = null;                                   // /api/me：账号 + 数据起止日期
@@ -33,12 +40,10 @@
     }
   }
   function skeletonTable(){
-    var b=$("detailBody"); if(!b) return; b.innerHTML="";
-    for(var i=0;i<5;i++){
-      var tr=document.createElement("tr"); tr.className="skel-row";
-      var tds=""; for(var j=0;j<39;j++) tds+='<td><span class="sk-cell"></span></td>';
-      tr.innerHTML=tds; b.appendChild(tr);
-    }
+    ["dtShops","dtBar","dtFoot"].forEach(function(id){ $(id).style.display="none"; });
+    $("dtScroll").style.minHeight=""; $("detailHead").innerHTML="";
+    var row='<tr class="skel-row">'; for(var j=0;j<10;j++) row+='<td><span class="sk-cell"></span></td>';
+    $("detailBody").innerHTML=new Array(9).join(row+"</tr>");
   }
   // 金额展示小数位(默认2;改 0 可回退旧的取整显示)。只金额类走 fmtMoney/fmtRub;比率/占比/ROI/件数不受影响。
   var MONEY_DP = 2;
@@ -200,22 +205,22 @@
     var paidSub = (S.paidGmvTotal===undefined) ? "" : ("实付GMV "+(S.paidGmvTotal==null?"-":fmtGmvC(S.paidGmvTotal)));
     return [
       {dot:C.blue,   name:"全店GMV",          title:scope+"GMV",          val:fmtGmvC(storeGmvTotal),  sub:paidSub, delta:dv("全店GMV"),          up:dv("全店GMV")>=0,          unit:"%",  series:S.storeGmv,   color:C.blue},
-      {dot:"#5aa0ff",name:"全店广告费用占GMV", title:scope+"广告费用占GMV", val:pct(avg(S.storeAdShare)),delta:dv("全店广告费用占GMV"),up:dv("全店广告费用占GMV")>=0,unit:"pp", series:S.storeAdShare,color:"#5aa0ff"},
-      {dot:C.purple, name:"广告归因GMV占GMV",  val:pct(avg(S.adGmvShare)),  delta:dv("广告归因GMV占GMV"), up:dv("广告归因GMV占GMV")>=0, unit:"pp", series:S.adGmvShare, color:C.purple},
+      {dot:C.adShare,name:"全店广告费用占GMV", title:scope+"广告费用占GMV", val:pct(avg(S.storeAdShare)),delta:dv("全店广告费用占GMV"),up:dv("全店广告费用占GMV")>=0,unit:"pp", series:S.storeAdShare,color:C.adShare},
+      {dot:C.adGmv, name:"广告归因GMV占GMV",  val:pct(avg(S.adGmvShare)),  delta:dv("广告归因GMV占GMV"), up:dv("广告归因GMV占GMV")>=0, unit:"pp", series:S.adGmvShare, color:C.adGmv},
       {dot:C.green,  name:"广告ROI",          val:avg(S.roi).toFixed(2),   delta:dv("广告ROI"),          up:dv("广告ROI")>=0,          unit:"",   series:S.roi,        color:C.green},
       {dot:C.amber,  name:"取消金额占比",      val:pct(S.cancelRateAgg!=null?S.cancelRateAgg:avg(S.cancelRate)),  delta:dv("取消金额占比"),      up:dv("取消金额占比")>=0,      unit:"pp", series:S.cancelRate, color:C.amber},
       {dot:C.red,    name:"退货金额占比",      val:pct(S.returnRateAgg!=null?S.returnRateAgg:avg(S.returnRate)),  delta:dv("退货金额占比"),      up:dv("退货金额占比")>=0,      unit:"pp", series:S.returnRate, color:C.red}
     ];
   }
   function sparkOption(data,color){
-    return {grid:{left:0,right:0,top:4,bottom:2},
+    return {grid:{left:2,right:8,top:6,bottom:4},
       xAxis:{type:"category",show:false,data:data.map(function(_,i){return i;})},
       yAxis:{type:"value",show:false,scale:true},tooltip:{show:false},
-      series:[{type:"line",data:data,smooth:true,symbol:"none",lineStyle:{width:2,color:color},
+      series:[{type:"line",data:data,smooth:true,symbol:"none",lineStyle:{width:2,color:color,shadowColor:hexA(color,C.glow),shadowBlur:C.glowBlur*.8,shadowOffsetY:C.glowY*.6},
         areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[
           {offset:0,color:hexA(color,0.26)},{offset:1,color:hexA(color,0)}])}}]};
   }
-  function renderKpis(){
+  function renderKpis(still){   // still=true：只换颜色，数字不重新滚动
     var wrap=$("kpis"); wrap.innerHTML="";
     var defs=kpiDefs();
     defs.forEach(function(k,idx){
@@ -223,8 +228,7 @@
         : '<span class="kdelta '+(k.up?"up":"down")+'">'+(k.up?"▲":"▼")+' '+Math.abs(k.delta)+k.unit+'</span>';
       var el=document.createElement("div");
       el.className="kpi"; el.setAttribute("data-name",k.name);
-      // 按各自主题色给卡片一层透明彩色背景(不是纯白;曲线/迷你线背景不动)
-      el.style.background="linear-gradient(160deg,"+hexA(k.dot,0.20)+","+hexA(k.dot,0.055)+")";
+      el.style.setProperty("--kc",k.dot);   // 卡片底色、描边流光都取这个主题色
       el.innerHTML=
         '<div class="pin">● 已联动</div>'+
         '<div class="khead"><span class="kdot" style="background:'+k.dot+'"></span>'+(k.title||k.name)+'</div>'+
@@ -234,9 +238,11 @@
         '<div class="spark" id="spark'+idx+'"></div>';
       el.addEventListener("click",function(){ selectKpi(k.name); });
       wrap.appendChild(el);
+      if(!still) FX.countUp(el.querySelector(".kval"));
     });
     defs.forEach(function(k,idx){
       var c=echarts.init($("spark"+idx)); c.setOption(sparkOption(k.series,k.color)); _charts.push(c);
+      FX.flow(c,{small:true,offset:idx/defs.length});   // 六张卡依次流过
     });
   }
 
@@ -250,7 +256,7 @@
     if(card) card.classList.remove("sel");
     activeKpi=null;
   }
-  function selectKpi(name){
+  function selectKpi(name,still){
     if(activeKpi===name){ clearKpi(); return; }
     clearKpi();
     var L=LINK[name]; if(!L) return;
@@ -259,18 +265,17 @@
     document.querySelector('.kpi[data-name="'+cssEsc(name)+'"]').classList.add("sel");
     var p=$(L.panel); p.classList.add("focus");
     if(c){ c.dispatchAction({type:"downplay"}); c.dispatchAction({type:"highlight",seriesName:L.series}); }
-    p.scrollIntoView({behavior:"smooth",block:"center"});
+    if(!still) p.scrollIntoView({behavior:"smooth",block:"center"});
   }
   function cssEsc(s){ return s.replace(/"/g,'\\"'); }
 
   // ---------- 图例 ----------
-  function buildLegend(containerId,items,chart,onItemClick){
+  function buildLegend(containerId,items,chart){
     var box=$(containerId); box.innerHTML="";
     items.forEach(function(it){
       var lg=document.createElement("span"); lg.className="lg";
       lg.innerHTML='<span class="lk'+(it.dash?" dash":"")+'" style="border-top-color:'+it.color+'"></span>'+it.name;
       lg.addEventListener("click",function(){
-        if(onItemClick){ onItemClick(it,lg); return; }   // 自定义点击(如选中显示可复制SKU号)→不做默认显隐
         lg.classList.toggle("off");
         chart.dispatchAction({type:"legendToggleSelect",name:it.name});
       });
@@ -279,10 +284,10 @@
   }
 
   // ---------- 图表通用（去掉轴名，避免与刻度文字重叠） ----------
-  var baseGrid={left:52,right:52,top:22,bottom:30};
+  var baseGrid={left:46,right:44,top:14,bottom:26};
   function axisCommon(){
     return {axisLine:{lineStyle:{color:C.grid}},axisTick:{show:false},
-      axisLabel:{color:C.axis,fontSize:11},splitLine:{lineStyle:{color:C.grid}}};
+      axisLabel:{color:C.axis,fontSize:11},splitLine:{lineStyle:{color:C.grid,type:[3,5]}}};
   }
   function catAxis(days){
     var n=days.length, step=n<=14?0:Math.ceil(n/8);
@@ -293,15 +298,15 @@
   }
   function tip(fmt){
     return {trigger:"axis",confine:true,appendToBody:false,   // confine：tooltip 关在图内，不escape到页面角落
-      backgroundColor:"#fff",borderColor:"#eef0f4",borderWidth:1,padding:[10,12],
-      textStyle:{color:"#101828",fontSize:12},
-      extraCssText:"box-shadow:0 8px 24px rgba(16,24,40,.12);border-radius:10px;",
-      axisPointer:{type:"line",lineStyle:{color:"#cdd6ea"}},formatter:fmt};
+      backgroundColor:C.tipBg,borderColor:C.tipLine,borderWidth:1,padding:[10,12],
+      textStyle:{color:C.ink,fontSize:12},
+      extraCssText:"box-shadow:"+C.tipShadow+";border-radius:14px;",
+      axisPointer:{type:"line",lineStyle:{color:C.pointer,type:"solid"}},formatter:fmt};
   }
   function dotRow(color,name,val){
     return '<div style="display:flex;align-items:center;gap:8px;margin-top:5px">'+
       '<span style="width:8px;height:8px;border-radius:50%;background:'+color+'"></span>'+
-      '<span style="color:#475467;min-width:96px">'+name+'</span>'+
+      '<span style="color:'+C.sub+';min-width:96px">'+name+'</span>'+
       '<b style="margin-left:auto">'+val+'</b></div>';
   }
   // ★核心图各店明细(2026-10-26 用户):当天各店 GMV + 广告占比,按区间GMV降序。无 perShop(示例数据/选了SKU)→空。
@@ -314,12 +319,12 @@
       if(!r||!(r.gmv>0)) return;   // 当天该店无GMV不列
       var ad=(r.adshare==null?"-":(+r.adshare).toFixed(1)+"%");
       rows+='<div style="display:flex;align-items:center;gap:8px;margin-top:3px;font-size:12px">'+
-        '<span style="color:#98a2b3;min-width:104px;padding-left:16px">'+esc(sh.shop_name)+'</span>'+
+        '<span style="color:'+C.axis+';min-width:104px;padding-left:16px">'+esc(sh.shop_name)+'</span>'+
         '<span style="margin-left:auto">'+fmtGmv(r.gmv)+'</span>'+
-        '<span style="color:#9a6dd7;min-width:52px;text-align:right">广告 '+ad+'</span></div>';
+        '<span style="color:'+C.sub+';min-width:52px;text-align:right">广告 '+ad+'</span></div>';
     });
     if(!rows) return "";
-    return '<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #e6e9f0;color:#98a2b3;font-size:11px">各店明细（GMV降序）</div>'+rows;
+    return '<div style="margin-top:6px;padding-top:5px;border-top:1px dashed rgba(96,150,230,.35);color:'+C.axis+';font-size:11px">各店明细（GMV降序）</div>'+rows;
   }
   function line(name,data,color,opt){
     opt=opt||{};
@@ -332,8 +337,11 @@
     var s={name:name,type:"line",data:data,smooth:true,symbol:"circle",symbolSize:single?7:5,
       showSymbol:single?true:!!opt.symbol,connectNulls:!!opt.connectNulls,
       emphasis:{focus:"series"},blur:{lineStyle:{opacity:0.12}},
-      lineStyle:{width:opt.dash?2:2.6,color:color,type:opt.dash?"dashed":"solid"},
-      itemStyle:{color:color},yAxisIndex:opt.y||0};
+      lineStyle:{width:opt.dash?2:2.4,color:color,type:opt.dash?"dashed":"solid",shadowColor:hexA(color,C.glow),shadowBlur:opt.dash?4:C.glowBlur,shadowOffsetY:C.glowY},
+      itemStyle:{color:color},yAxisIndex:opt.y||0,
+      animationDuration:FX.DRAW_MS,animationDelay:(opt.i||0)*FX.STEP_MS};   // 一条接一条画出来
+    if(opt.area) s.areaStyle={origin:opt.area,color:new echarts.graphic.LinearGradient(0,0,0,1,[
+      {offset:0,color:hexA(color,.26)},{offset:1,color:hexA(color,0)}])};
     if(single){
       s.markLine={silent:true,symbol:"none",
         lineStyle:{color:color,width:2,type:opt.dash?"dashed":"solid",opacity:0.9},
@@ -342,9 +350,9 @@
     }
     return s;
   }
-  var pctAxisR={type:"value",axisLabel:{color:C.axis,fontSize:11,formatter:"{value}%"},splitLine:{show:false},
-    axisLine:{lineStyle:{color:C.grid}},axisTick:{show:false}};
-  function mk(domId){ var c=echarts.init($(domId)); _charts.push(c); CH[domId]=c; return c; }
+  function pctAxisR(){ return {type:"value",axisLabel:{color:C.axis,fontSize:11,formatter:"{value}%"},splitLine:{show:false},
+    axisLine:{lineStyle:{color:C.grid}},axisTick:{show:false}}; }
+  function mk(domId){ var c=echarts.init($(domId)); _charts.push(c); CH[domId]=c; FX.flow(c); return c; }
 
   function renderCore(){
     var c=mk("ch-core");
@@ -356,21 +364,21 @@
         return '<b>'+S.daysIso[i]+'</b>'+
           dotRow(C.blue,"全店GMV",fmtGmv(refGmv[i]))+
           // 实付GMV(只展示):随主维度(选SKU=单品);当天无数据→"-"
-          (S.paidGmv?dotRow("#9db8e8",(STATE.sku?"单品":"")+"实付GMV",(S.paidGmv[i]==null?"-":fmtGmv(S.paidGmv[i]))):"")+
-          dotRow(C.purple,"全店广告占比",pct(refAdShare[i]))+
+          (S.paidGmv?dotRow(C.axis,(STATE.sku?"单品":"")+"实付GMV",(S.paidGmv[i]==null?"-":fmtGmv(S.paidGmv[i]))):"")+
+          dotRow(C.adShare,"全店广告占比",pct(refAdShare[i]))+
           perShopRows(i); }),   // ★各店明细(2026-10-26):当天 总GMV下 各店 GMV(广告占比),按GMV降序
       yAxis:[
         Object.assign({},axisCommon(),{type:"value",scale:true,
           axisLabel:{color:C.axis,fontSize:11,formatter:function(v){return (v/1000)+"K";}}}),
-        Object.assign({},pctAxisR,{scale:true})
+        Object.assign(pctAxisR(),{scale:true})
       ],
       series:[
-        line("全店GMV（左轴）",refGmv,C.blue),
-        line("全店广告费用占GMV（右轴）",refAdShare,C.purple,{y:1,dash:true})
+        line("全店GMV（左轴）",refGmv,C.blue,{area:"start"}),
+        line("全店广告费用占GMV（右轴）",refAdShare,C.adShare,{y:1,dash:true,i:1})
       ]});
     buildLegend("lg-core",[
       {name:"全店GMV（左轴）",color:C.blue},
-      {name:"全店广告费用占GMV（右轴）",color:C.purple,dash:true}],c);
+      {name:"全店广告费用占GMV（右轴）",color:C.adShare,dash:true}],c);
   }
   function renderRisk(){
     var c=mk("ch-risk");
@@ -382,8 +390,8 @@
       yAxis:Object.assign({},axisCommon(),{type:"value",scale:true,min:0,
         axisLabel:{color:C.axis,fontSize:11,formatter:"{value}%"}}),
       series:[
-        line("取消金额占比",S.cancelRate,C.amber),
-        line("退货金额占比",S.returnRate,C.red)
+        line("取消金额占比",S.cancelRate,C.amber,{area:"start"}),
+        line("退货金额占比",S.returnRate,C.red,{area:"start",i:1})
       ]});
     buildLegend("lg-risk",[
       {name:"取消金额占比",color:C.amber},{name:"退货金额占比",color:C.red}],c);
@@ -395,7 +403,7 @@
         return '<b>'+S.daysIso[i]+'</b>'+dotRow(C.blue,"搜索排名",(S.rank[i]==null?"-":"第 "+S.rank[i]+" 名")); }),
       yAxis:Object.assign({},axisCommon(),{type:"value",inverse:true,min:1,scale:true,
         axisLabel:{color:C.axis,fontSize:11}}),
-      series:[line("搜索排名",S.rank,C.blue,{symbol:true,connectNulls:true})]});
+      series:[line("搜索排名",S.rank,C.blue,{symbol:true,connectNulls:true,area:"end"})]});
     buildLegend("lg-rank",[{name:"搜索排名",color:C.blue}],c);
   }
   function renderAd(){
@@ -404,27 +412,24 @@
       tooltip:tip(function(p){ var i=p[0].dataIndex;
         return '<b>'+S.daysIso[i]+'</b>'+
           dotRow(C.green,"广告ROI",S.roi[i])+
-          dotRow(C.green2,"广告归因GMV占GMV",pct(S.adGmvShare[i])); }),
+          dotRow(C.adGmv,"广告归因GMV占GMV",pct(S.adGmvShare[i])); }),
       yAxis:[
         Object.assign({},axisCommon(),{type:"value",min:0,scale:true,axisLabel:{color:C.axis,fontSize:11}}),
-        Object.assign({},pctAxisR,{min:0,scale:true})
+        Object.assign(pctAxisR(),{min:0,scale:true})
       ],
       series:[
-        line("广告ROI（左轴）",S.roi,C.green),
-        line("广告归因GMV占GMV（右轴）",S.adGmvShare,C.green2,{y:1,dash:true})
+        line("广告ROI（左轴）",S.roi,C.green,{area:"start"}),
+        line("广告归因GMV占GMV（右轴）",S.adGmvShare,C.adGmv,{y:1,dash:true,i:1})
       ]});
     buildLegend("lg-ad",[
       {name:"广告ROI（左轴）",color:C.green},
-      {name:"广告归因GMV占GMV（右轴）",color:C.green2,dash:true}],c);
+      {name:"广告归因GMV占GMV（右轴）",color:C.adGmv,dash:true}],c);
   }
 
   // ---------- 明细表（三层树：店铺 → SKU → 每日；全店汇总单列） ----------
   function pctv(x){ return (x==null)?"-":((+x).toFixed(2)+"%"); }
   function dec2(x){ return (x==null)?"-":(+x).toFixed(2); }
   function intv(x){ return (x==null?0:Math.round(+x)).toLocaleString(); }
-  var openTop={}, openSku={}, openAlert={};   // 展开状态：顶层/SKU/逐字段预警详情
-  var ROWDATA=[];   // 每行完整数据(含所有隐藏字段)，"详情"按钮按索引取它弹窗展示
-  var _ak=0;                                  // 预警行唯一 key 计数
 
   // 一组每日行聚合成区间值：可加量全部求和，比率/占比/ROI/ACOS/CTR 用分量重算（口径同后端），
   // 并就地判该母行的预警（阈值型 + 趋势型），供“异常判断/运营动作”列展示。
@@ -464,15 +469,20 @@
       manualBid:(bids.length?bids.reduce(function(x,y){return x+y;},0)/bids.length:null),
       placement:Object.keys(place).sort(function(a,b){return place[b]-place[a];})[0]||"",
       rank:(ranks.length?Math.min.apply(null,ranks):null) };   // 区间取最好名次
-    var asc=days.slice().sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); })
-      .map(function(r){ return {orders:(+r.orders||0), rank:(r.rank==null?null:+r.rank),
-        gmv:(+r.gmv||0), adSpend:(+r.adSpend||0)}; });
+    // 趋势预警先按天合计：店铺母行每天有多个 SKU，直接拿首尾两行比较会比到不同 SKU 上
+    var byDay={};
+    days.forEach(function(r){
+      var d=byDay[r.date]||(byDay[r.date]={orders:0,rank:null,gmv:0,adSpend:0});
+      d.orders+=(+r.orders||0); d.gmv+=(+r.gmv||0); d.adSpend+=(+r.adSpend||0);
+      if(r.rank!=null) d.rank=(d.rank==null?+r.rank:Math.min(d.rank,+r.rank));
+    });
+    var asc=Object.keys(byDay).sort().map(function(k){ return byDay[k]; });
     v.alerts=evalThresholdAlerts(toDecimal(v)).concat(evalTrendAlerts(asc));
     return v;
   }
 
-  // 指标字段注册表（key/中文名/格式类型）——全集，顺序即"详情弹窗"里字段顺序。
-  // 主表只渲染 VISIBLE_KEYS 指定的列，其余列隐藏、进"详情"弹窗（2026-10-08 用户）。
+  // 指标字段注册表（key/中文名/格式类型）——全集，表格列见 VISIBLE_KEYS，抽屉分组见 GROUPS。
+  // 主表只渲染 VISIBLE_KEYS 指定的列，其余在右侧抽屉里看（2026-10-08 用户）。
   var FIELDS=[
     {k:"adCtr",label:"广告CTR",t:"pct"},
     {k:"avgCpc",label:"平均CPC (₽)",t:"dec"},
@@ -509,7 +519,6 @@
   // 主表可见指标列（2026-10-08 用户指定，顺序=展示顺序）；点击率=展示→点击转化(convViews)。
   var VISIBLE_KEYS=["rank","hitsToCart","adSpend","orders","gmv","adShare","returnRate",
                     "roi","cancelledAmount","cancelRate","convViews"];
-  var _visSet={}; VISIBLE_KEYS.forEach(function(k){ _visSet[k]=1; });
   function _fieldByKey(k){ for(var i=0;i<FIELDS.length;i++){ if(FIELDS[i].k===k) return FIELDS[i]; } return null; }
   // 展示→点击转化 = 商品卡片访问 / 总展示次数（2026-10-08 用户）。就地从 pdpViews/totalViews 算，
   // 不依赖后端字段，保证前端立即算对（后端 convViews 另外同口径修）。
@@ -526,72 +535,8 @@
       default:      return (x==null||x==="")?"-":esc(x);
     }
   }
-  // 主表指标单元格：只渲染 VISIBLE_KEYS（顺序与 index.html 表头一致）。其余字段进"详情"弹窗。
-  function metricCells(v){
-    var out="";
-    VISIBLE_KEYS.forEach(function(k){
-      var f=_fieldByKey(k); if(!f) return;
-      if(f.t==="roi"){
-        var roi=(v.roi==null)?"-":(+v.roi).toFixed(2);
-        out+='<td class="'+((+v.roi>=4)?"pos":"neg")+'">'+roi+"</td>"; return;
-      }
-      out+="<td>"+fmtVal(v,f)+"</td>";
-    });
-    return out;
-  }
-  // "详情"列单元格：按钮带本行数据索引，点击弹窗展示所有隐藏字段。
-  function detailCell(idx){
-    return '<td class="c-detail"><button type="button" class="detail-btn" data-rowidx="'+idx+'">详情</button></td>';
-  }
-
-  // 异常判断/运营动作列：徽标(可点展开) + 逐字段全部命中预警
-  function alertCell(akey, alerts){
-    if(!alerts||!alerts.length) return '<td class="c-alert"><span class="abadge ok">正常</span></td>';
-    var danger=alerts.filter(function(a){return a.level==="danger";}).length;
-    return '<td class="c-alert"><span class="abadge '+(danger?"danger":"warn")+'" data-akey="'+esc(akey)+'">'+
-      '<span class="car"></span>预警 <span class="cnt">'+alerts.length+'</span></span></td>';
-  }
-  function alertDetailRow(akey, alerts){
-    var items=alerts.map(function(a){
-      return '<div class="alert-item"><span class="lvl '+(a.level||"warn")+'">'+(a.level==="danger"?"严重":"提示")+'</span>'+
-        '<span class="amsg">'+esc(a.detail||a.label||a.field||"")+'</span><span class="aarrow">→</span>'+
-        '<span class="aact">'+esc(a.action||"")+'</span></div>';
-    }).join("");
-    var tr=document.createElement("tr"); tr.className="alert-detail"; tr.setAttribute("data-akey",akey);
-    tr.innerHTML='<td colspan="18"><div class="alert-panel">'+items+'</div></td>';
-    return tr;
-  }
-  // 建一行(主行 + 若有预警则紧跟一条隐藏的预警详情行)
-  // 预警来源：母行=aggRows 已算好(阈值+趋势)；每日行优先用后端 alerts(alerts_json)，
-  // 老数据尚无 alerts_json 时就用本行指标就地按同一套规则判(阈值型)，保证预警立即可见且口径一致。
-  function pushRow(frag, cls, top, sku, treeHtml, v){
-    var akey="ak"+(_ak++);
-    var alerts=(v.alerts&&v.alerts.length)?v.alerts:evalThresholdAlerts(toDecimal(v));
-    var idx=ROWDATA.length; ROWDATA.push(v);   // 存本行完整数据供"详情"弹窗(含母行/汇总行)
-    frag.appendChild(mkTr(cls, top, sku, treeHtml+metricCells(v)+alertCell(akey,alerts)+detailCell(idx)));
-    if(alerts.length) frag.appendChild(alertDetailRow(akey, alerts));
-  }
-  // 点"详情"→弹窗列出该行【所有隐藏字段】(主表未显示的)；母行/汇总行同样可点。
-  function openDetail(idx){
-    var v=ROWDATA[idx]; if(!v) return;
-    var html="";
-    FIELDS.forEach(function(f){
-      if(_visSet[f.k]) return;   // 只列隐藏字段(主表已显示的不重复)
-      html+='<div class="dm-row"><span class="dm-k">'+esc(f.label)+'</span>'+
-            '<span class="dm-v">'+fmtVal(v,f)+'</span></div>';
-    });
-    var body=$("dmBody"); if(body) body.innerHTML=html||'<div class="dm-row">无其他字段</div>';
-    var mask=$("detailModal"); if(mask) mask.style.display="";
-  }
-  function closeDetail(){ var m=$("detailModal"); if(m) m.style.display="none"; }
   function byDateDesc(a,b){ return String(b.date).localeCompare(String(a.date)); }
   function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-  function mkTr(cls, top, sku, html){
-    var t=document.createElement("tr"); t.className=cls;
-    if(top!=null) t.setAttribute("data-top",top);
-    if(sku!=null) t.setAttribute("data-sku",sku);
-    t.innerHTML=html; return t;
-  }
 
   // 建树：全店汇总(summary) 独立成块；其余按 店铺(shopId) → SKU(sku_id) → 每日 归组
   function buildTree(rows){
@@ -620,210 +565,541 @@
   function fillTable(){
     return api("/api/detail"+rangeQuery())
       .then(function(d){ renderTableRows(d.rows); })
-      .catch(function(e){ $("detailBody").innerHTML='<tr><td colspan="18" class="empty-cell">明细加载失败：'+esc(e.message)+'</td></tr>'; });
+      .catch(function(e){ TREE=null; renderRules(); $("detailBody").innerHTML='<tr><td colspan="10" class="empty-cell">明细加载失败：'+esc(e.message)+'</td></tr>'; });
+  }
+  // ---------- 中央核心：广告花费构成 → GMV → 各店（与明细表同一份汇总，口径一致） ----------
+  function stageNode(name,val,share){
+    return '<div class="nd" data-share="'+share.toFixed(4)+'"><span class="nn" title="'+esc(name)+'">'+esc(name)+'</span>'+
+      '<b>'+fmtGmvC(val)+'</b><span class="nb"><i style="width:'+(share*100).toFixed(1)+'%"></i></span><em>'+(share*100).toFixed(1)+'%</em></div>';
+  }
+  function stageSide(id,items){
+    var sum=items.reduce(function(x,it){ return x+it[1]; },0);
+    $(id).innerHTML=items.map(function(it){ return stageNode(it[0],it[1],sum?it[1]/sum:0); }).join("");
+  }
+  function renderStage(t){
+    var shops=t.shopOrder.map(function(id){ return t.shops[id]; }), days=[];
+    shops.forEach(function(sh){ sh.skuOrder.forEach(function(k){ days=days.concat(sh.skus[k].days); }); });
+    var sum=t.sumAgg||aggRows(days);
+    stageSide("stageIn",[["CPC 自动",sum.cpcAuto],["CPC 手动",sum.cpcManual],["CPO 所选商品",sum.cpoSpend],["CPO 所有商品",sum.cpoAllSpend]]);
+    var out=shops.map(function(sh){ return [sh.shopName,sh.agg.gmv]; }), MAX=5;   // 已按 GMV 降序
+    if(out.length>MAX){ var rest=out.splice(MAX-1); out.push(["其余 "+rest.length+" 店",rest.reduce(function(x,r){ return x+r[1]; },0)]); }
+    stageSide("stageOut",out);
+    $("coreName").textContent=(STATE.sku?"单品":(STATE.shop?"所选店铺":"全店"))+"GMV";
+    $("coreVal").textContent=fmtGmvC(sum.gmv); FX.countUp($("coreVal"));
+    $("coreSub").textContent="广告花费 "+fmtGmvC(sum.adSpend);
+    var al=[];
+    shops.forEach(function(sh){ (sh.agg.alerts||[]).forEach(function(x){ al.push({sid:sh.shopId,shop:sh.shopName,a:x}); }); });
+    al.sort(function(x,y){ return (y.a.level==="danger")-(x.a.level==="danger"); });   // 严重在前
+    $("alertCnt").textContent=al.length+" 条";
+    $("alertList").innerHTML=al.length?al.map(function(x){
+      return '<button type="button" class="al" data-sid="'+esc(x.sid)+'" title="建议：'+esc(x.a.action||"")+'">'+
+        '<span class="lvl '+(x.a.level||"warn")+'">'+(x.a.level==="danger"?"严重":"提示")+'</span>'+
+        '<b>'+esc(x.shop)+'</b><span class="ad">'+esc(x.a.detail||x.a.label||"")+'</span></button>';
+    }).join(""):'<div class="al-none">当前区间没有店铺级预警</div>';
+    STAGE.refresh();
+  }
+  // ---------- 指标明细：原地下钻（店铺 → SKU → 每日）。表格每次只显示一层，不往下插行 ----------
+  var PAGE=10;
+  var TREE=null;      // 当前区间的明细树
+  var DT={shop:"",sku:"",view:"shop",sort:"",dir:-1,page:1,find:"",warn:false,back:null,auto:false};
+  var DROWS=[], DTOTAL=null, dmAt=0, dmFrom=null;   // 当前筛选排序后的全部行、合计行；抽屉正在看第几行（-1=合计）、从哪个按钮打开
+
+  function alertsOf(v){ return (v.alerts&&v.alerts.length)?v.alerts:evalThresholdAlerts(toDecimal(v)); }   // 每日行用后端判好的，汇总行用 aggRows 判好的
+  function shopDays(sh){ return sh.skuOrder.reduce(function(a,k){ return a.concat(sh.skus[k].days); },[]); }
+  function byDay(days){       // 多个 SKU 的每日行 → 每天一行
+    var m={}; days.forEach(function(r){ (m[r.date]=m[r.date]||[]).push(r); });
+    return Object.keys(m).sort().reverse().map(function(d){ var v=aggRows(m[d]); v.date=d; return v; });
+  }
+  function dayRows(days){
+    return days.map(function(v){ return {name:v.date, sub:"周"+"日一二三四五六".charAt(parseDay(v.date).getDay()), v:v}; });
+  }
+  // 当前这一层：合计行 + 各行。row={name,sub,v,days,shop,sku}，有 shop 的行可以继续点进去
+  function dtLevel(){
+    var sh=TREE.shops[DT.shop], s=sh&&sh.skus[DT.sku];
+    if(s) return {total:{name:/^（/.test(s.skuId)?s.skuId:s.skuTitle||s.skuId,sub:/^（/.test(s.skuId)?"合计":s.skuId+" · 合计",v:s.agg}, rows:dayRows(s.days)};
+    var total=sh?{name:sh.shopName,sub:"全店合计",v:sh.agg}:{name:TREE.sumShop||"全部店铺",sub:"合计",v:TREE.sumAgg};
+    if(DT.view==="day") return {total:total, rows:dayRows(sh?byDay(shopDays(sh)):TREE.sumDays)};
+    if(DT.view==="shop") return {total:total, rows:TREE.shopOrder.map(function(id){ var x=TREE.shops[id];
+      return {name:x.shopName,sub:"ID "+id+" · "+x.skuOrder.length+" 个 SKU",v:x.agg,days:shopDays(x),shop:id}; })};
+    var rows=[];
+    (sh?[DT.shop]:TREE.shopOrder).forEach(function(id){ var x=TREE.shops[id];
+      x.skuOrder.forEach(function(k){ var u=x.skus[k];
+        var un=/^（/.test(k);      // 「（未归因广告）」不是真 SKU：名称用它本身，说明放副标题
+        rows.push({name:un?k:u.skuTitle||k,sub:(un?u.skuTitle:k)+(sh?"":" · "+x.shopName),v:u.agg,days:u.days,shop:id,sku:k}); }); });
+    return {total:total, rows:rows};
+  }
+  function dtGo(patch){       // 换层或换视图：回到第一页，清掉只属于上一层的排序和搜索
+    DT.sort=""; DT.dir=-1; DT.page=1; DT.find=""; DT.back=null;
+    Object.keys(patch).forEach(function(k){ DT[k]=patch[k]; });
+    if(DT.shop && DT.view==="shop") DT.view="sku";
+    renderDetail();
+  }
+  function dtOpen(r){
+    var back={}; ["shop","sku","view","sort","dir","page","find"].forEach(function(k){ back[k]=DT[k]; });
+    dtGo(r.sku!=null?{shop:r.shop,sku:r.sku,back:back}:{shop:r.shop,sku:"",view:"sku"});
+  }
+  function sortVal(r,k){ return k==="name"?(r.v.date||r.name):k==="alerts"?alertsOf(r.v).length:k==="convViews"?_convViews(r.v):r.v[k]; }
+  function sortRows(rows){
+    var k=DT.sort||(rows[0]&&rows[0].v.date?"name":"gmv");
+    return rows.slice().sort(function(a,b){
+      var x=sortVal(a,k), y=sortVal(b,k);
+      if(x==null||y==null) return (x==null)-(y==null);      // 没有数值的始终排最后
+      return (typeof x==="string"?x.localeCompare(y,"zh"):x-y)*DT.dir;
+    });
+  }
+  // 每日 GMV 迷你走势
+  function spark(days){
+    var m={}; days.forEach(function(r){ m[r.date]=(m[r.date]||0)+(+r.gmv||0); });
+    return sparkSvg(Object.keys(m).sort().map(function(d){ return m[d]; }));
+  }
+  function sparkSvg(a){
+    var hi=Math.max.apply(null,a), lo=Math.min.apply(null,a);
+    if(a.length<2||!hi) return '<span class="muted">—</span>';
+    var p=a.map(function(y,i){ return (2+i*76/(a.length-1)).toFixed(1)+","+(hi===lo?12:21-(y-lo)/(hi-lo)*18).toFixed(1); });
+    return '<svg class="dt-spark" viewBox="0 0 80 24" aria-hidden="true"><path class="a" d="M2,24L'+p.join("L")+'L78,24Z"/><path class="l" d="M'+p.join("L")+'"/>'+
+      '<circle cx="78" cy="'+p[p.length-1].split(",")[1]+'" r="2"/></svg>';
+  }
+  // 预警字段 → 表格列，用来把超标的那一格标出来
+  var ALERT_KEY={"GMV":"gmv","订购件数":"orders","取消率":"cancelRate","取消金额占GMV":"cancelRate","退货率":"returnRate","退货金额占GMV":"returnRate",
+    "搜索/目录排名":"rank","总广告花费":"adSpend","广告费用占GMV":"adShare","广告归因GMV占GMV":"adGmvShare","广告ROI":"roi","广告CTR":"adCtr","平均CPC":"avgCpc"};
+  function hitKeys(al){
+    var m={}; al.forEach(function(a){ var k=ALERT_KEY[a.field]; if(k && m[k]!=="danger") m[k]=a.level||"warn"; }); return m;
+  }
+  function dtRow(r,i,o){
+    var al=alertsOf(r.v), hit=hitKeys(al), danger=al.some(function(a){ return a.level==="danger"; });
+    var name='<b title="'+esc(r.name)+'">'+esc(r.name)+'</b><small title="'+esc(r.sub)+'">'+esc(r.sub)+'</small>';
+    var h='<td class="dt-name">'+(r.shop?'<button type="button" class="dt-link">'+name+'</button>':name)+'</td>';
+    if(o.trend) h+='<td class="dt-trend">'+(r.days?spark(r.days):"")+'</td>';
+    VISIBLE_KEYS.forEach(function(k){
+      h+='<td'+(hit[k]?' class="hit '+hit[k]+'"':"")+'>'+fmtVal(r.v,_fieldByKey(k))+
+        (k==="gmv"&&i>=0?'<i class="dt-bar-in" style="width:'+(o.max?Math.max(0,r.v.gmv)/o.max*100:0).toFixed(1)+'%"></i>':"")+'</td>';
+    });
+    return '<tr data-i="'+i+'"'+(i<0?' class="dt-total"':"")+'>'+h+'<td class="dt-act"><button type="button" class="abadge '+(al.length?(danger?"danger":"warn"):"ok")+'" title="看全部指标和预警建议">'+
+      (al.length?'预警 <span class="cnt">'+al.length+'</span>':"正常")+'<svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2.5 1 5.5 4 2.5 7"/></svg></button></td></tr>';
+  }
+  function dtHead(trend){
+    function th(k,label,cls){
+      var on=DT.sort===k;
+      return '<th'+(cls?' class="'+cls+'"':"")+(on?' aria-sort="'+(DT.dir<0?"descending":"ascending")+'"':"")+'><button type="button" data-sort="'+k+'">'+label+'</button></th>';
+    }
+    return "<tr>"+th("name",DT.sku||DT.view==="day"?"日期":DT.view==="sku"?"商品 / SKU":"店铺","dt-name")+(trend?'<th class="dt-trend">GMV 走势</th>':"")+
+      VISIBLE_KEYS.map(function(k){ return th(k,_fieldByKey(k).label); }).join("")+th("alerts","预警 / 详情","dt-act")+"</tr>";
+  }
+  function renderDetail(){
+    var has=TREE&&TREE.shopOrder.length;
+    ["dtShops","dtBar","dtFoot"].forEach(function(id){ $(id).style.display=has?"":"none"; });
+    if(!has){ $("detailHead").innerHTML=""; $("detailBody").innerHTML='<tr><td class="empty-cell">暂无数据</td></tr>'; return; }
+    // 店铺标签
+    var tabs=[["",TREE.sumShop||"全部店铺",TREE.sumAgg]].concat(TREE.shopOrder.map(function(id){ var x=TREE.shops[id]; return [id,x.shopName,x.agg]; }));
+    $("dtShops").style.display=tabs.length>2?"":"none";      // 只有一家店时不需要切换
+    $("dtShops").innerHTML=tabs.map(function(t){
+      var al=alertsOf(t[2]), lv=al.some(function(a){ return a.level==="danger"; })?"danger":"warn";
+      return '<button type="button" data-shop="'+esc(t[0])+'" aria-pressed="'+(t[0]===DT.shop)+'"><span>'+esc(t[1])+
+        (al.length?'<i class="'+lv+'" title="'+al.length+' 条预警"></i>':"")+'</span><b>'+fmtGmvC(t[2].gmv)+'</b></button>';
+    }).join("");
+    // 视图切换；看单个 SKU 时换成返回按钮
+    var sh=TREE.shops[DT.shop], s=sh&&sh.skus[DT.sku];
+    $("dtView").style.display=s?"none":"";
+    $("dtView").querySelectorAll("button").forEach(function(b){
+      var v=b.getAttribute("data-v"); b.style.display=(v==="shop"&&DT.shop)?"none":""; b.classList.toggle("on",v===DT.view); b.setAttribute("aria-pressed",v===DT.view);
+    });
+    var canBack=s&&!(DT.auto&&!DT.back);
+    $("dtCrumb").innerHTML=s?(canBack?'<button type="button" class="mini-btn" id="dtBack">‹ 返回</button>':"")+'<span>'+esc(sh.shopName)+' › <b>'+esc(s.skuId)+'</b> '+esc(s.skuTitle)+'，每日数据</span>':"";
+    // 过滤 → 排序 → 分页
+    var lv=dtLevel(), isDay=!!s||DT.view==="day", q=DT.find.trim().toLowerCase();
+    $("dtFind").style.display=isDay?"none":""; $("dtFind").placeholder=DT.view==="shop"?"搜店铺名 / ID":"搜 SKU / 商品名";
+    if($("dtFind").value!==DT.find) $("dtFind").value=DT.find;
+    $("dtWarn").checked=DT.warn;
+    DTOTAL=lv.total;
+    DROWS=sortRows(lv.rows.filter(function(r){
+      return (isDay||!q||(r.name+" "+r.sub).toLowerCase().indexOf(q)>=0) && (!DT.warn||alertsOf(r.v).length);
+    }));
+    var pages=Math.max(1,Math.ceil(DROWS.length/PAGE)); DT.page=Math.min(Math.max(1,DT.page),pages);
+    var from=(DT.page-1)*PAGE, trend=!isDay&&TREE.sumDays.length>1;
+    var o={trend:trend, max:DROWS.reduce(function(m,r){ return Math.max(m,r.v.gmv||0); },0)};
+    $("detailHead").innerHTML=dtHead(trend);
+    $("detailBody").innerHTML=dtRow(DTOTAL,-1,o)+(DROWS.length?DROWS.slice(from,from+PAGE).map(function(r,i){ return dtRow(r,from+i,o); }).join("")
+      :'<tr><td class="empty-cell" colspan="'+(VISIBLE_KEYS.length+2+(trend?1:0))+'">没有符合条件的行</td></tr>');
+    // 分页：多页时锁住高度，翻到行数少的最后一页也不跳动
+    var box=$("dtScroll"), unit=isDay?"天":DT.view==="sku"?"个 SKU":"家店铺";
+    if(pages===1||DT.page===1) box.style.minHeight="";
+    if(pages>1&&DT.page===1) box.style.minHeight=box.offsetHeight+"px";
+    $("dtCount").textContent="共 "+DROWS.length+" "+unit+(pages>1?"，第 "+(from+1)+"–"+Math.min(from+PAGE,DROWS.length)+" "+(isDay?"天":DT.view==="sku"?"个":"家"):"");
+    var nums=[]; for(var n=1;n<=pages;n++) if(n===1||n===pages||Math.abs(n-DT.page)<=1) nums.push(n);
+    $("dtPager").innerHTML=pages<2?"":'<button type="button" data-p="'+(DT.page-1)+'" aria-label="上一页"'+(DT.page===1?" disabled":"")+'>‹</button>'+
+      nums.map(function(n,i){ return (i&&n-nums[i-1]>1?"<span>…</span>":"")+'<button type="button" data-p="'+n+'"'+(n===DT.page?' class="on" aria-current="page"':"")+'>'+n+'</button>'; }).join("")+
+      '<button type="button" data-p="'+(DT.page+1)+'" aria-label="下一页"'+(DT.page===pages?" disabled":"")+'>›</button>';
   }
   function renderTableRows(rows){
-    var body=$("detailBody"); body.innerHTML=""; openTop={}; openSku={}; openAlert={}; _ak=0; ROWDATA=[];
-    var t=buildTree(rows);
-    if(!t.sumAgg && !t.shopOrder.length){ body.innerHTML='<tr><td colspan="18" class="empty-cell">暂无数据</td></tr>'; return; }
-    var frag=document.createDocumentFragment();
-
-    // 5 个树列：日期 | 店铺名称 | 店铺ID | SKU/货号 | 商品名称
-    function tcells(dateCell, shopName, shopId, skuCell, skuName){
-      return dateCell+
-        '<td class="c-shop">'+shopName+'</td>'+
-        '<td class="c-shopid">'+(shopId?esc(shopId):'<span class="muted">—</span>')+'</td>'+
-        '<td class="c-sku">'+skuCell+'</td>'+
-        '<td class="c-skuname">'+(skuName?'<span title="'+esc(skuName)+'">'+esc(skuName)+'</span>':'<span class="muted">—</span>')+'</td>';
+    closeDetail(); TREE=buildTree(rows); renderStage(TREE); renderRules();
+    // 重新取数后尽量留在原来看的店铺和 SKU；上方筛选只剩一家店 / 一个 SKU 时直接进到那一层
+    if(DT.auto){ DT.shop=DT.sku=""; DT.auto=false; if(!STATE.shop) DT.view="shop"; }
+    if(DT.shop&&!TREE.shops[DT.shop]){ DT.shop=DT.sku=""; }
+    if(DT.sku&&!TREE.shops[DT.shop].skus[DT.sku]) DT.sku="";
+    var patch={};
+    if(TREE.shopOrder.length===1){
+      var only=TREE.shops[TREE.shopOrder[0]]; DT.auto=true; patch.shop=only.shopId;
+      if(only.skuOrder.length===1) patch.sku=only.skuOrder[0];
     }
+    dtGo(patch);
+  }
+  // ---------- 右侧抽屉：一行的预警建议 + 全部指标 ----------
+  var GROUPS=[
+    ["成交",["gmv","orders","hitsToCart","convCart"]],
+    ["广告效果",["adSpend","activeAdSpend","adShare","roi","acos","adGmv","adGmvShare"]],
+    ["广告花费构成",["cpcAuto","cpcManual","cpoSpend","cpoAllSpend"]],
+    ["流量与点击",["rank","totalViews","pdpViews","convViews","adViews","adClicks","adCtr","avgCpc","manualBid","placement"]],
+    ["取消与退货",["cancelledUnits","cancelledAmount","cancelRate","returnedUnits","returnedAmount","returnRate"]]
+  ];
+  function openDetail(i){
+    var r=i<0?DTOTAL:DROWS[i]; if(!r) return; dmAt=i;
+    var al=alertsOf(r.v), hit=hitKeys(al), sh=TREE.shops[r.shop||DT.shop], s=sh&&sh.skus[DT.sku];
+    $("dmTitle").textContent=r.name;
+    $("dmSub").textContent=r.v.date?(s?(s.skuTitle||"")+" "+s.skuId:sh?sh.shopName:(TREE.sumShop||"全部店铺"))+" · "+r.sub
+      :r.sub+" · "+fmtDate(STATE.start)+" ~ "+fmtDate(STATE.end);
+    $("dmBody").innerHTML=(al.length?'<h4>预警与建议<em>'+al.length+' 条</em></h4>'+al.map(function(a){
+        return '<div class="dm-al '+(a.level||"warn")+'"><b>'+(a.level==="danger"?"严重":"提示")+'</b><span>'+esc(a.detail||a.label||a.field||"")+'</span><p>'+esc(a.action||"")+'</p></div>';
+      }).join(""):'<div class="dm-ok">当前没有预警</div>')+
+      GROUPS.map(function(g){ return '<h4>'+g[0]+'</h4><div class="dm-grid">'+g[1].map(function(k){ var f=_fieldByKey(k);
+        return '<div class="dm-row"><span class="dm-k">'+esc(f.label)+'</span><span class="dm-v'+(hit[k]?" "+hit[k]:"")+'">'+fmtVal(r.v,f)+'</span></div>'; }).join("")+'</div>'; }).join("");
+    $("dmBody").scrollTop=0;
+    $("dmPos").textContent=i<0?"合计":(i+1)+" / "+DROWS.length;
+    $("dmPrev").disabled=i<0; $("dmNext").disabled=i>=DROWS.length-1;
+    if($("detailModal").style.display==="none"){ dmFrom=document.activeElement; $("detailModal").style.display=""; $("dmClose").focus(); }
+  }
+  function closeDetail(){
+    if($("detailModal").style.display==="none") return;
+    $("detailModal").style.display="none"; if(dmFrom&&dmFrom.isConnected) dmFrom.focus({preventScroll:true}); dmFrom=null;
+  }
+  function openShop(sid,sku){     // 从预警跳到该店或该 SKU 的明细
+    dtGo({shop:sid,sku:sku||"",view:"sku"});
+    $("detail").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function initDetail(){
+    $("dtShops").addEventListener("click",function(e){ var b=e.target.closest("button[data-shop]"); if(!b) return;
+      var id=b.getAttribute("data-shop"); dtGo({shop:id,sku:"",view:DT.view==="day"&&!DT.sku?"day":id?"sku":"shop"}); });
+    $("dtView").addEventListener("click",function(e){ var b=e.target.closest("button[data-v]"); if(b) dtGo({view:b.getAttribute("data-v")}); });
+    $("dtCrumb").addEventListener("click",function(e){ if(e.target.closest("#dtBack")) dtGo(DT.back||{sku:"",view:"sku"}); });
+    $("dtFind").addEventListener("input",function(){ DT.find=this.value; DT.page=1; renderDetail(); });
+    $("dtWarn").addEventListener("change",function(){ DT.warn=this.checked; DT.page=1; renderDetail(); });
+    $("dtPager").addEventListener("click",function(e){ var b=e.target.closest("button[data-p]"); if(b&&!b.disabled){ DT.page=+b.getAttribute("data-p"); renderDetail(); } });
+    $("detailHead").addEventListener("click",function(e){ var b=e.target.closest("button[data-sort]"); if(!b) return;
+      var k=b.getAttribute("data-sort"); if(DT.sort===k) DT.dir=-DT.dir; else { DT.sort=k; DT.dir=-1; }
+      DT.page=1; renderDetail(); $("detailHead").querySelector('[data-sort="'+k+'"]').focus({preventScroll:true}); });
+    // 点行：店铺 / SKU 进入下一层，合计和每日行打开抽屉；点最右侧徽标始终打开抽屉
+    $("detailBody").addEventListener("click",function(e){
+      var tr=e.target.closest("tr[data-i]"); if(!tr) return;
+      var i=+tr.getAttribute("data-i"), r=DROWS[i];
+      if(e.target.closest(".abadge")||!r||!r.shop) openDetail(i); else dtOpen(r);
+    });
+    $("dmClose").addEventListener("click",closeDetail);
+    $("dmPrev").addEventListener("click",function(){ openDetail(dmAt-1); });
+    $("dmNext").addEventListener("click",function(){ openDetail(dmAt+1); });
+    $("detailModal").addEventListener("click",function(e){ if(e.target===this) closeDetail(); });
+    document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeDetail(); });
+  }
 
-    // ① 全店/所选店 汇总组（点击展开 → 每日汇总行）
-    if(t.sumAgg){
-      var sumLabel=t.sumShop?(esc(t.sumShop)+" · 汇总"):"全店汇总";
-      pushRow(frag,"grp-row grp-top sum","__sum__",null,
-        tcells('<td class="c-date lvl0"><span class="caret"></span>共 '+t.sumAgg.ndays+' 天</td>',
-          (t.sumShop?esc(t.sumShop):"全部店铺"), t.sumShopId,
-          '<span class="tag">'+sumLabel+'</span>', ""), t.sumAgg);
-      t.sumDays.forEach(function(r){
-        pushRow(frag,"day-row day-sum","__sum__",null,
-          tcells('<td class="c-date lvl1">'+esc(r.date)+'</td>',
-            (r.shop?esc(r.shop):"全部店铺"), r.shopId,
-            '<span class="muted">全店汇总</span>', ""), r);
+  // ---------- 预警规则：左侧环形雷达，右侧大图自动逐条轮播；都接当前筛选区间的真实数据 ----------
+  var RULE_GROUPS=[["成交走势",["gmv_drop","orders_decline","rank_worsen","ad_spend_surge"]],
+    ["取消退货",["cancel_rate_high","cancel_amt_high","return_rate_high","return_amt_high"]],
+    ["广告投放",["ad_share_high","attr_share_high","roi_low","ctr_low","avg_cpc_high"]]];
+  // 趋势规则：看哪个字段、往哪边算变差、是比首尾还是数连续天数
+  var TREND={ gmv_drop:{k:"gmv",bad:-1,cmp:true,line:"降超"}, ad_spend_surge:{k:"adSpend",bad:1,cmp:true,line:"涨超"},
+    orders_decline:{k:"orders",bad:-1,none:"没有连降",run:"连降",line:"连降"}, rank_worsen:{k:"rank",bad:1,none:"没有连续变差",run:"连续变差",line:"连续变差"} };
+  var ruleAt="";
+  function ruleBy(code){ return (RULES.rules||[]).filter(function(r){ return r.code===code; })[0]; }
+  function ruleOff(r){ return !TREND[r.code] && !(r.threshold>0); }
+  function ruleLine(r){ var t=TREND[r.code]; return ruleOff(r)?"未启用":t?t.line+" "+r.thresholdText+(t.cmp?"":" 天"):r.op+" "+r.thresholdText; }
+  function trendDays(){ return Math.max(2,Math.round((RULES.thresholds||{}).trend_days||3)); }
+  function hitBy(r,v){ return alertsOf(v).some(function(a){ return a.label===r.label; }); }
+  // 一条规则此刻的情况：now=当前值，near=离预警线多近（1=到线），hit=整体是否触发，shops/skus=触发的店和 SKU
+  function ruleLive(r){
+    var o={now:"-",near:0,hit:false,shops:[],skus:[]}, t=TREND[r.code];
+    if(!TREE||!TREE.sumAgg||ruleOff(r)) return o;
+    o.hit=hitBy(r,TREE.sumAgg);
+    TREE.shopOrder.forEach(function(id){ var sh=TREE.shops[id];
+      if(hitBy(r,sh.agg)) o.shops.push({shop:id,name:sh.shopName});
+      sh.skuOrder.forEach(function(k){ if(hitBy(r,sh.skus[k].agg)) o.skus.push({shop:id,sku:k,name:k+" "+(/^（/.test(k)?sh.shopName:sh.skus[k].skuTitle)}); });
+    });
+    if(!t){
+      var v=toDecimal(TREE.sumAgg)[r.col]; if(v==null) return o;
+      o.now=fmtUnit(r.unit,v); o.near=r.op===">"?v/r.threshold:(v>0?r.threshold/v:2); return o;
+    }
+    var a=trendSeries(t.k), n=a.length;
+    if(n<2){ o.now="需多天数据"; return o; }
+    if(t.cmp){
+      var c=a[0].v?(a[n-1].v-a[0].v)/a[0].v:0;
+      o.now=(c>0?"+":"")+(c*100).toFixed(1)+"%"; o.near=Math.max(0,c*t.bad)/r.threshold; return o;
+    }
+    var run=0; while(run<n-1&&(a[n-1-run].v-a[n-2-run].v)*t.bad>0) run++;
+    o.now=run?t.run+" "+run+" 天":t.none; o.near=run/trendDays(); return o;
+  }
+  function trendSeries(k){ return TREE.sumDays.slice().reverse().filter(function(d){ return d[k]!=null; }).map(function(d){ return {d:d.date,v:+d[k]}; }); }
+
+  // 环形雷达：每条规则一个扇形，越长越接近预警线；虚线圈就是预警线，伸出圈外即触发
+  var R0=50, RT=126, RM=160;     // 扇形起点、预警线、最远处半径
+  function pt(rad,deg){ var q=deg*Math.PI/180; return (rad*Math.cos(q)).toFixed(1)+","+(rad*Math.sin(q)).toFixed(1); }
+  function wedge(a,b,r0,r1){ var big=b-a>180?1:0; return "M"+pt(r0,a)+"L"+pt(r1,a)+"A"+r1+","+r1+" 0 "+big+" 1 "+pt(r1,b)+"L"+pt(r0,b)+"A"+r0+","+r0+" 0 "+big+" 0 "+pt(r0,a)+"Z"; }
+  function radar(groups){
+    var total=groups.reduce(function(n,g){ return n+g[1].length; },0), GAP=9, step=(360-GAP*groups.length)/total, deg=-90-step/2, svg="", labels="", hit=0, i=0;
+    groups.forEach(function(g){
+      var from=deg;
+      g[1].forEach(function(r){
+        var L=ruleLive(r), off=ruleOff(r), any=L.hit||L.shops.length||L.skus.length, a=deg+1.5, b=deg+step-1.5, mid=(deg+step/2)*Math.PI/180;
+        var cls=(off?"off":any?"any "+r.level:"")+(L.hit?" hit":""), len=off?0:Math.min(RM-R0,Math.max(4,L.near*(RT-R0)));
+        if(any) hit++;
+        svg+='<g class="rl-w '+cls+'" data-code="'+esc(r.code)+'"><path class="bg" d="'+wedge(a,b,R0,RM)+'"/><path class="lead" d="M'+pt(RM+3,mid*180/Math.PI)+"L"+pt(RM+17,mid*180/Math.PI)+'"/>'+
+          (len?'<path class="v" style="--i:'+i+'" d="'+wedge(a,b,R0,R0+len)+'"/>':"")+'</g>';
+        var hits=[L.shops.length?L.shops.length+" 店":"",L.skus.length?L.skus.length+" SKU":""].filter(Boolean).join(" · ");
+        labels+='<button type="button" class="rl-tile '+cls+'" style="left:'+(50+Math.cos(mid)*38.3).toFixed(1)+'%;top:'+(50+Math.sin(mid)*43).toFixed(1)+'%" data-code="'+esc(r.code)+'" aria-pressed="false">'+
+          '<span><i></i>'+esc(r.field)+'</span><b'+(off||!/\d/.test(L.now)?' class="txt"':"")+'>'+(off?"未启用":esc(L.now))+'</b>'+(hits?'<em>'+hits+'</em>':"")+'</button>';
+        deg+=step; i++;
       });
-    }
-
-    // ② 各店铺 → SKU → 每日（每个 SKU/每日行都带所属店铺名+店铺ID+商品名称）
-    t.shopOrder.forEach(function(sid){
-      var sh=t.shops[sid], topKey="shop:"+sid;
-      pushRow(frag,"grp-row grp-top",topKey,null,
-        tcells('<td class="c-date lvl0"><span class="caret"></span>共 '+sh.skuOrder.length+' 个SKU</td>',
-          '<b>'+esc(sh.shopName)+'</b>', sh.shopId,
-          '<span class="muted">全部SKU</span>', ""), sh.agg);
-      sh.skuOrder.forEach(function(k){
-        var s=sh.skus[k], skuKey=topKey+"|sku:"+s.skuId;
-        pushRow(frag,"grp-row grp-sku",topKey,skuKey,
-          tcells('<td class="c-date lvl1"><span class="caret"></span>共 '+s.agg.ndays+' 天</td>',
-            esc(sh.shopName), sh.shopId,
-            '<span class="tag sku">'+esc(s.skuId)+'</span>', s.skuTitle), s.agg);
-        s.days.forEach(function(r){
-          pushRow(frag,"day-row day-sku",topKey,skuKey,
-            tcells('<td class="c-date lvl2">'+esc(r.date)+'</td>',
-              '<span class="muted">'+esc(sh.shopName)+'</span>', sh.shopId,
-              '<span class="muted">'+esc(s.skuId)+'</span>', s.skuTitle), r);
-        });
-      });
+      svg+='<path class="grp" d="M'+pt(RM+3,from+1.5)+"A"+(RM+3)+","+(RM+3)+" 0 "+(deg-from>180?1:0)+" 1 "+pt(RM+3,deg-1.5)+'"/>';
+      deg+=GAP;
     });
-
-    body.appendChild(frag);
-    refreshRows();
+    return '<div class="rl-disc"><span class="rl-sweep"></span><svg viewBox="-182 -182 364 364" aria-hidden="true"><circle class="ring" r="'+((R0+RT)/2)+'"/>'+svg+
+      '<circle class="line" r="'+RT+'"/><circle class="tick" r="177"/><circle class="hub" r="42"/><g id="rlTimer"></g></svg><div class="rl-core"><b>'+hit+'</b><small>条有触发</small></div></div>'+
+      '<div class="rl-labels">'+labels+'</div>';
   }
-
-  // 按展开状态刷新每行显隐 + 箭头方向
-  function refreshRows(){
-    var body=$("detailBody");
-    body.querySelectorAll("tr").forEach(function(row){
-      if(row.classList.contains("alert-detail")) return;    // 预警详情行走第二遍
-      var top=row.getAttribute("data-top"), sku=row.getAttribute("data-sku");
-      if(row.classList.contains("grp-top")){ row.classList.toggle("open",!!openTop[top]); row.style.display=""; return; }
-      if(row.classList.contains("grp-sku")){ row.classList.toggle("open",!!openSku[sku]); row.style.display=openTop[top]?"":"none"; return; }
-      if(row.classList.contains("day-sum")){ row.style.display=openTop[top]?"":"none"; return; }
-      if(row.classList.contains("day-sku")){ row.style.display=(openTop[top]&&openSku[sku])?"":"none"; return; }
-    });
-    // 第二遍：预警详情行跟随其锚点行(上一行)的可见性 + 该徽标是否展开
-    body.querySelectorAll("tr.alert-detail").forEach(function(row){
-      var anchor=row.previousElementSibling, akey=row.getAttribute("data-akey");
-      var badge=anchor&&anchor.querySelector(".abadge[data-akey]");
-      if(badge) badge.classList.toggle("open",!!openAlert[akey]);
-      row.style.display=(anchor && anchor.style.display!=="none" && openAlert[akey])?"":"none";
-    });
-  }
-  function setAllGroups(open){
-    var body=$("detailBody"); openTop={}; openSku={};
-    if(open){
-      body.querySelectorAll("tr.grp-top").forEach(function(r){ openTop[r.getAttribute("data-top")]=1; });
-      body.querySelectorAll("tr.grp-sku").forEach(function(r){ openSku[r.getAttribute("data-sku")]=1; });
-    }
-    refreshRows();
-  }
-
-  // ---------- 预警规则说明卡（读 /alert-rules 单一真源） ----------
   function renderRules(){
-    var b=$("ruleBody"); if(!b) return;
-    var rules=RULES.rules||[];
-    if(!rules.length){ b.innerHTML='<tr><td colspan="6" class="empty-cell">规则加载中…</td></tr>'; return; }
-    b.innerHTML=rules.map(function(r){
-      return '<tr>'+
-        '<td><span class="rlv '+(r.level||"warn")+'"></span>'+esc(r.field)+'</td>'+
-        '<td><span class="rk '+(r.kind||"threshold")+'">'+(r.kind==="trend"?"趋势":"阈值")+'</span></td>'+
-        '<td>'+esc(r.rule)+'</td>'+
-        '<td>'+esc(r.thresholdText||"-")+'</td>'+
-        '<td>'+esc(r.why||"")+'</td>'+
-        '<td>'+esc(r.action||"")+'</td></tr>';
-    }).join("");
+    var b=$("rlBoard"), rules=RULES.rules||[];
+    if(!rules.length){ b.innerHTML='<div class="empty-cell">规则加载中…</div>'; $("rlSpot").innerHTML=""; return; }
+    var used={}, groups=RULE_GROUPS.map(function(g){ return [g[0],g[1].map(ruleBy).filter(Boolean)]; });
+    groups.forEach(function(g){ g[1].forEach(function(r){ used[r.code]=1; }); });
+    var rest=rules.filter(function(r){ return !used[r.code]; }); if(rest.length) groups.push(["其他",rest]);   // 后端新增的规则也不会漏
+    b.innerHTML=radar(groups.filter(function(g){ return g[1].length; }));
+    if(TREE&&TREE.sumAgg){
+      $("rlHint").textContent="扇形越长越接近预警线，伸出虚线圈即触发；数值是"+(STATE.sku?"SKU "+STATE.sku:TREE.sumShop||"全部店铺")+"在所选日期内的情况";
+      if(!ruleAt||!ruleBy(ruleAt)) ruleAt=rules.map(function(r){ var L=ruleLive(r); return {c:r.code,s:(L.hit?1000:0)+L.shops.length*50+L.skus.length}; })
+        .sort(function(x,y){ return y.s-x.s; })[0].c;    // 先看最严重的
+    }
+    selectRule(ruleAt||rules[0].code);
+  }
+  function selectRule(code){
+    var r=ruleBy(code); if(!r) return;
+    if(TREE) ruleAt=code;
+    $("rlBoard").querySelectorAll("[data-code]").forEach(function(t){ var on=t.getAttribute("data-code")===code; t.classList.toggle("on",on); if(t.tagName==="BUTTON") t.setAttribute("aria-pressed",on); });
+    $("rlTimer").innerHTML='<circle class="rl-timer" r="42" pathLength="100" transform="rotate(-90)"/>';      // 换新元素，倒计时从头走
+    var L=ruleLive(r), off=ruleOff(r), st=off?["off","未启用"]:L.now==="-"||L.now==="需多天数据"?["off","暂无数据"]:L.hit?[r.level,"已触发"]:L.near>=.9?["warn","接近预警线"]:["ok","正常"];
+    var who=L.shops.concat(L.skus), MAX=4, box=$("rlSpot"), grp=RULE_GROUPS.filter(function(g){ return g[1].indexOf(code)>=0; })[0];
+    FW=Math.max(300,Math.round(box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)*2));     // 按实际宽度画，字号不会被拉伸
+    box.innerHTML='<div class="rl-hd"><b>'+esc(r.field)+'</b><span class="rk '+(r.kind||"threshold")+'">'+(grp?grp[0]+" · ":"")+(r.kind==="trend"?"趋势":"阈值")+'</span>'+
+        '<span class="rl-lv '+r.level+'">'+(r.level==="danger"?"严重":"提示")+'级</span></div>'+
+      '<div class="rl-now"><b'+(/\d/.test(L.now)?"":' class="txt"')+'>'+(off?"—":esc(L.now))+'</b><span class="rl-st '+st[0]+'">'+st[1]+'</span><small>'+(TREND[r.code]&&TREND[r.code].cmp?"末日比首日，":"")+'预警线 <b>'+esc(ruleLine(r))+'</b></small></div>'+
+      '<div class="rl-fig">'+(off?'<p>阈值为 0，这条规则当前不参与判断</p>':TREND[r.code]?trendFig(r,L):stripFig(r))+'</div>'+
+      '<dl><div><dt>口径</dt><dd>'+esc(r.rule)+'</dd></div><div><dt>为什么看</dt><dd>'+esc(r.why||"")+'</dd></div><div class="do"><dt>怎么处理</dt><dd>'+esc(r.action||"")+'</dd></div></dl>'+
+      '<div class="rl-who">'+(who.length?'<span>谁触发了</span>'+who.slice(0,MAX).map(function(w){
+          return '<button type="button" data-shop="'+esc(w.shop)+'"'+(w.sku!=null?' data-sku="'+esc(w.sku)+'"':"")+' title="看它的明细">'+esc(w.name)+'</button>'; }).join("")+(who.length>MAX?'<span>等 '+who.length+' 个</span>':"")
+        :'<span>'+(off?"":"当前没有店铺或 SKU 触发")+'</span>')+'</div>';
+  }
+  // 阈值规则：每家店、每个 SKU 一个点，落在预警线哪一侧一眼可见
+  var FW=760, FH=186, FL=46, FR=10;
+  function stripFig(r){
+    if(!TREE||!TREE.sumAgg) return "";
+    var shops=[], skus=[];
+    TREE.shopOrder.forEach(function(id){ var sh=TREE.shops[id]; shops.push([sh.shopName,toDecimal(sh.agg)[r.col],hitBy(r,sh.agg)]);
+      sh.skuOrder.forEach(function(k){ skus.push([k+" "+sh.skus[k].skuTitle,toDecimal(sh.skus[k].agg)[r.col],hitBy(r,sh.skus[k].agg)]); }); });
+    var th=r.threshold, hi=Math.min(th*4,Math.max.apply(null,shops.concat(skus).map(function(p){ return p[1]||0; }).concat(th*1.35))*1.04);
+    function X(v){ return FL+Math.min(1,v/hi)*(FW-FL-FR); }
+    function dots(a,y,rad){
+      return a.filter(function(p){ return p[1]!=null; }).map(function(p,i){
+        return '<circle class="'+(p[2]?"bad":"")+'" style="--i:'+i+'" cx="'+X(p[1]).toFixed(1)+'" cy="'+(y+(rad<6?(i%3-1)*13:0))+'" r="'+rad+'"><title>'+esc(p[0])+"："+fmtUnit(r.unit,p[1])+'</title></circle>'; }).join("");
+    }
+    // 店名：从左到右放，挨得太近或图太窄时不写（悬停仍可看）
+    var last=-1e9, names=FW<520?"":shops.filter(function(p){ return p[1]!=null; }).sort(function(x,y){ return x[1]-y[1]; }).map(function(p){
+      var x=Math.min(FW-FR-38,Math.max(FL+38,X(p[1]))); if(x-last<84) return ""; last=x;
+      return '<text class="nm'+(p[2]?" bad":"")+'" x="'+x.toFixed(1)+'" y="42" text-anchor="middle">'+esc(p[0].length>7?p[0].slice(0,6)+"…":p[0])+'</text>'; }).join("");
+    var tx=X(th), up=r.op===">", zx=up?tx:FL, zw=up?FW-FR-tx:tx-FL;
+    return '<svg viewBox="0 0 '+FW+' '+FH+'" class="'+r.level+'" role="img" aria-label="各店铺和 SKU 的'+esc(r.field)+'分布">'+
+      '<rect class="field" x="'+FL+'" y="20" width="'+(FW-FL-FR)+'" height="142" rx="10"/><rect class="zone" x="'+zx.toFixed(1)+'" y="20" width="'+zw.toFixed(1)+'" height="142" rx="10"/>'+
+      '<path class="lane" d="M'+FL+',61H'+(FW-FR)+'M'+FL+',122H'+(FW-FR)+'"/><text x="0" y="65">店铺</text><text x="0" y="126">SKU</text>'+
+      '<path class="th" d="M'+tx.toFixed(1)+',16V166"/><text class="tl" x="'+tx.toFixed(1)+'" y="11" text-anchor="middle">预警线 '+esc(r.thresholdText)+'</text>'+
+      '<g class="scan" style="--w:'+(FW-FL-FR-70)+'px"><rect x="'+FL+'" y="20" width="70" height="142"/></g>'+dots(shops,61,8)+names+dots(skus,122,5.5)+
+      '<text x="'+FL+'" y="181">0</text><text x="'+(FW-FR)+'" y="181" text-anchor="end">'+fmtUnit(r.unit,hi)+'</text></svg>';
+  }
+  // 趋势规则：整体每日走势；比首尾的画出预警线，数连续天数的标出最后几天
+  function trendFig(r,L){
+    var t=TREND[r.code], a=TREE?trendSeries(t.k):[], n=a.length; if(n<2) return "<p>趋势规则要多天才能判断，请选更长的日期</p>";
+    var vals=a.map(function(p){ return p.v; }), lim=t.cmp?a[0].v*(1+t.bad*r.threshold):null, all=lim==null?vals:vals.concat(lim);
+    var lo=Math.min.apply(null,all), hi=Math.max.apply(null,all), span=hi-lo||1, inv=t.k==="rank";    // 排名越小越好，画在上面
+    function Y(v){ var q=(v-lo)/span; return 142-(inv?1-q:q)*116; }
+    function X(i){ return 10+i*(FW-20)/(n-1); }
+    var pts=a.map(function(p,i){ return X(i).toFixed(1)+","+Y(p.v).toFixed(1); }), d="M"+pts.join("L"), tail=t.cmp?0:Math.min(n,trendDays()+1);
+    function num(v){ return t.k==="rank"||t.k==="orders"?intv(v):fmtGmv(v); }
+    var marks=a.map(function(p,i){ return (t.cmp?(i===0||i===n-1):i>=n-tail)?'<circle class="'+(L.hit?"bad":"")+'" style="--i:'+(i-(n-tail))+'" cx="'+X(i).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="6"><title>'+p.d+"："+num(p.v)+'</title></circle>':""; }).join("");
+    return '<svg viewBox="0 0 '+FW+' '+FH+'" class="'+r.level+'" role="img" aria-label="'+esc(r.field)+'每日走势">'+
+      '<path class="lane" d="M10,26H'+(FW-10)+'M10,65H'+(FW-10)+'M10,104H'+(FW-10)+'M10,162H'+(FW-10)+'"/>'+
+      (lim!=null?'<path class="th" d="M10,'+Y(lim).toFixed(1)+'H'+(FW-10)+'"/><text class="tl" x="'+(FW/2)+'" y="'+(Y(lim)+(t.bad<0?15:-6)).toFixed(1)+'" text-anchor="middle">预警线 '+num(lim)+'</text>':"")+
+      '<path class="area" d="'+d+'V162H10Z"/><path class="ln" pathLength="100" d="'+d+'"/><path class="run" pathLength="100" d="'+d+'"/>'+marks+
+      '<text x="10" y="181">'+a[0].d.slice(5)+"　"+num(a[0].v)+'</text><text x="'+(FW-10)+'" y="181" text-anchor="end">'+a[n-1].d.slice(5)+"　"+num(a[n-1].v)+'</text></svg>';
+  }
+  function initRules(){
+    var box=$("rl"), play=$("rlPlay");
+    $("rlBoard").addEventListener("click",function(e){ var t=e.target.closest("[data-code]"); if(t) selectRule(t.getAttribute("data-code")); });
+    // 中心倒计时圈走完就换下一条；悬停、键盘操作、滚出屏幕时由 CSS 暂停
+    $("rlBoard").addEventListener("animationend",function(e){
+      if(e.animationName!=="rlTimer") return;
+      var ts=[].slice.call(this.querySelectorAll(".rl-tile")), i=ts.indexOf(this.querySelector(".rl-tile.on")), k;
+      for(k=1;k<=ts.length;k++) if(!ts[(i+k)%ts.length].classList.contains("off")) break;     // 跳过未启用的
+      selectRule(ts[(i+k)%ts.length].getAttribute("data-code"));
+    });
+    $("rlSpot").addEventListener("click",function(e){ var b=e.target.closest("button[data-shop]"); if(!b) return;
+      openShop(b.getAttribute("data-shop"),b.getAttribute("data-sku")); });
+    play.addEventListener("click",function(){ var p=box.classList.toggle("paused"); play.textContent=p?"▶ 继续轮播":"❚❚ 暂停轮播"; });
+    new IntersectionObserver(function(es){ box.classList.toggle("seen",es[es.length-1].isIntersecting); },{threshold:.15}).observe(box);
   }
 
   // ---------- 渲染全部 ----------
   function disposeCharts(){ _charts.forEach(function(c){ c.dispose(); }); _charts=[]; CH={}; }
-  // ========= 广告SKU占比趋势（折线图）：默认广告花费前10 SKU 每日占比；可切花费/销售 =========
-  var _adskuMetric="spend", _adskuSku="";
-  var _ADSKU_PALETTE=["#6a5cff","#2f7cf6","#2bb673","#e8a33d","#e5534b","#13b5b1","#d6457e","#7a869a","#9b59f6","#3fae49"];
+  // ========= 广告SKU占比：占比环 + 排行 + 单品大折线，自动逐个轮播；点某个 SKU 锁定 =========
+  // 查单品时同一套布局换成「该 SKU 的各广告策略」
+  var _adskuMetric="spend", _adskuSku="", _adskuPick="", _adskuReq=0, ASK=null;    // ASK：当前画着的数据
   // 复制文本到剪贴板(优先 navigator.clipboard,降级 execCommand)
   function _copyText(t){
     if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(String(t));
     return new Promise(function(res){ try{ var ta=document.createElement("textarea"); ta.value=String(t); ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);}catch(e){} res(); });
   }
-  // 广告SKU占比趋势：点图例某条SKU线→图下方信息条显示 SKU号+中文名+复制按钮
-  function _adskuShowPick(sku,title){
-    var el=$("adskuPick"); if(!el) return;
-    el.style.display="";
-    el.innerHTML='已选线：SKU <b>'+esc(String(sku))+'</b>'+(title?('　<span class="muted">'+esc(title)+'</span>'):'')+
-      '　<button class="mini-btn" id="adskuCopyBtn">复制SKU号</button>　<span id="adskuCopyMsg" class="muted"></span>';
-    var btn=$("adskuCopyBtn");
-    if(btn) btn.addEventListener("click",function(){
-      _copyText(sku).then(function(){ var m=$("adskuCopyMsg"); if(m){ m.textContent="已复制 "+sku; setTimeout(function(){ if(m) m.textContent=""; },2500); } });
-    });
-  }
+  function total(a){ return a.reduce(function(x,y){ return x+(+y||0); },0); }
 
   function renderAdSkuTrend(opt){
     if(opt && opt.metric) _adskuMetric=(opt.metric==="sales"?"sales":"spend");
-    if(opt && opt.sku!=null) _adskuSku=String(opt.sku).trim();
-    var info=$("adskuInfo"), el=$("ch-adsku"), totEl=$("adskuTotals"); if(!el) return;
-    var seg=$("adskuMetric");
-    if(seg) seg.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-m")===_adskuMetric); });
-    if(info) info.textContent="加载中…";
-    var pick=$("adskuPick"); if(pick){ pick.style.display="none"; pick.innerHTML=""; }   // 重渲清空"已选线"
-    var label=_adskuMetric==="sales"?"销售占比":"花费占比";
+    if(opt && opt.sku!=null){ _adskuSku=String(opt.sku).trim(); $("adskuSku").value=_adskuSku; }
+    var isSku=!!_adskuSku, req=++_adskuReq, info=$("adskuInfo");
+    $("adskuMetric").querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-m")===_adskuMetric); });
+    $("adskuClear").style.display=isSku?"":"none";
+    info.textContent="加载中…";
     var base="&from="+fmtDate(STATE.start)+"&to="+fmtDate(STATE.end)+(STATE.shop?"&shop="+encodeURIComponent(STATE.shop):"");
-    var isSku=!!_adskuSku;
-    // 策略组名→简称(前10视图 tooltip 的紧凑策略串用)
-    var SSHORT={"目标费用":"目标","登上顶端":"顶端","自动策略":"自动","平均每次点击费用":"点击","按订单策略":"订单","其它广告":"其它"};
-    // 选店=展示该店【全部有广告的SKU】(limit 传大值)；不选店=广告花费前10
-    var lim=STATE.shop?9999:10;
-    var url=isSku ? ("/api/ad-strategy-trend?sku="+encodeURIComponent(_adskuSku)+"&metric="+_adskuMetric+base)
-                  : ("/api/ad-sku-trend?metric="+_adskuMetric+"&limit="+lim+base);
-    api(url).then(function(d){
-      var old=echarts.getInstanceByDom(el); if(old) old.dispose();
-      var c=echarts.init(el);
-      var days=(d&&d.days)||[], raw=(d&&d.series)||[];
-      var series=raw.map(function(s){ return {name:String(s.name||s.sku), title:s.title||"", values:s.values||[], amounts:s.amounts||[], strat:s.strat||[]}; });
-      var spendDaily=(d&&d.spendDaily)||null;   // 每日总广告花费(₽,右轴线)，仅前10/选店视图返回
-      if(totEl){   // 单品模式展示 总广告花费 + 该SKU总销售额(GMV)
-        if(isSku){ totEl.style.display="";
-          totEl.innerHTML='SKU <b>'+esc(_adskuSku)+'</b>　总广告花费 <b>'+fmtRub((d&&d.totalSpend)||0)+' ₽</b>　该SKU总销售额(GMV) <b>'+fmtGmv((d&&d.skuGmv)||0)+' ₽</b>';
-        }else{ totEl.style.display="none"; totEl.innerHTML=""; }
-      }
-      if(info) info.textContent = series.length ?
-        (isSku ? ("单品 "+_adskuSku+" · 5个广告策略"+label+" · "+(d.from||"")+" ~ "+(d.to||""))
-               : ((STATE.shop?"本店全部":("广告"+label.slice(0,2)+"最高前"))+" "+series.length+" 个SKU · 点图例看SKU号可复制 · "+(d.from||"")+" ~ "+(d.to||"")))
-        : (isSku ? ("SKU "+_adskuSku+" 该区间无广告数据") : "该区间无广告数据");
-      if(!series.length){
-        c.setOption({title:{text:"无广告数据",left:"center",top:"center",textStyle:{color:"#9aa4b2",fontSize:13}}});
-        buildLegend("lg-adsku",[],c); return;
-      }
-      var ss=series.map(function(s,i){ return line(s.name, s.values, _ADSKU_PALETTE[i%_ADSKU_PALETTE.length], {connectNulls:true}); });
-      // 前10/选店视图额外一条「总广告花费(₽)」线(右轴,深色)
-      var hasSpendLine=(!isSku && spendDaily);
-      if(hasSpendLine) ss.push(line("总广告花费(₽)", spendDaily, "#101828", {y:1,connectNulls:true}));
-      var showStrat=(!isSku && series.length<=12);   // 策略分解仅SKU不多时展(选店全部太多不展)
-      var TOPN=15;
-      c.setOption({
-        grid:baseGrid, xAxis:catAxis(days),
-        yAxis:[
-          Object.assign({},axisCommon(),{type:"value",scale:true,axisLabel:{color:C.axis,fontSize:11,formatter:"{value}%"}}),
-          Object.assign({},axisCommon(),{type:"value",scale:true,position:"right",splitLine:{show:false},
-            axisLabel:{color:C.axis,fontSize:11,formatter:function(v){return v>=1000?((v/1000)+"K"):v;}}})
-        ],
-        tooltip:tip(function(p){
-          var i=p[0].dataIndex;
-          var html='<b>'+(days[i]||"")+'</b> · '+label;
-          if(spendDaily&&spendDaily[i]!=null) html+='　总广告花费 '+fmtRub(spendDaily[i])+'₽';
-          var arr=p.filter(function(it){return it.value!=null && it.seriesName!=="总广告花费(₽)";})
-                   .sort(function(a,b){return (b.value||0)-(a.value||0);});
-          var shown=arr.slice(0,TOPN);
-          shown.forEach(function(it){
-            var s=series[it.seriesIndex];
-            var tt=(s&&s.title)?('　'+s.title):'';
-            var amtArr=s&&s.amounts, amt=(amtArr&&amtArr[i]!=null)?amtArr[i]:null;
-            html+=dotRow(it.color,String(it.seriesName)+tt,it.value+"%"+(amt?("　"+fmtRub(amt)+"₽"):""));
-            if(showStrat && s && s.strat && s.strat.length){
-              var parts=[];
-              s.strat.forEach(function(g){ var pv=g.pct&&g.pct[i]; if(pv!=null&&pv>0) parts.push((SSHORT[g.name]||g.name)+pv+"%"); });
-              if(parts.length) html+='<div style="margin:-2px 0 5px 16px;color:#9aa4b2;font-size:11px;line-height:1.5;">'+parts.join("　")+'</div>';
-            }
-          });
-          if(arr.length>TOPN) html+='<div style="margin-top:4px;color:#9aa4b2;font-size:11px;">…另 '+(arr.length-TOPN)+' 个SKU(占比更低)</div>';
-          return html||('<b>'+(days[i]||"")+'</b> 无数据');
-        }),
-        legend:{show:false}, series:ss
+    // 选店=该店全部有广告的 SKU；不选店=前 10
+    api(isSku ? "/api/ad-strategy-trend?sku="+encodeURIComponent(_adskuSku)+"&metric="+_adskuMetric+base
+              : "/api/ad-sku-trend?metric="+_adskuMetric+"&limit="+(STATE.shop?9999:10)+base).then(function(d){
+      if(req!==_adskuReq) return;                       // 连续切换时只认最后一次
+      var word=_adskuMetric==="sales"?"归因销售":"花费", items=(d.series||[]).map(function(s,i){
+        var v=s.values||[], ok=v.filter(function(x){ return x!=null; });
+        return {key:String(s.sku||s.name), name:s.title||s.name||s.sku, sub:s.sku||"", v:v, amt:s.amounts||[], strat:s.strat||[],
+          avg:ok.length?total(v)/ok.length:0, diff:ok.length>1?ok[ok.length-1]-ok[0]:null};
       });
-      // 图例：SKU 项带 sku/title；前10/选店视图点图例→高亮该线+下方可复制信息条；总花费线图例仅显隐。
-      var legItems=series.map(function(s,i){ return {name:s.name, color:_ADSKU_PALETTE[i%_ADSKU_PALETTE.length], sku:s.name, title:s.title}; });
-      if(hasSpendLine) legItems.push({name:"总广告花费(₽)", color:"#101828", dash:true});
-      buildLegend("lg-adsku", legItems, c, isSku?null:function(it){
-        if(it.sku){ c.dispatchAction({type:"downplay"}); c.dispatchAction({type:"highlight",seriesName:it.name}); _adskuShowPick(it.sku, it.title); }
-        else { c.dispatchAction({type:"legendToggleSelect",name:it.name}); }   // 总花费线仍可显隐
-      });
-    }).catch(function(e){ if(info) info.textContent="查询失败："+e.message; });
+      if(isSku) items.sort(function(a,b){ return b.avg-a.avg; });
+      ASK={isSku:isSku, days:d.days||[], items:items, word:word,
+        bars:isSku?(d.days||[]).map(function(_,i){ return total(items.map(function(s){ return s.amt[i]; })); }):d.spendDaily||[],
+        barName:isSku?"每日"+word:"每日总广告花费", sumName:isSku?word+"合计":"总广告花费"};
+      if(!items.some(function(s){ return s.key===_adskuPick; })) _adskuPick="";
+      info.textContent=!items.length?(isSku?"SKU "+_adskuSku+" 在所选日期内没有广告数据":"所选日期内没有广告数据")
+        :isSku?"SKU "+_adskuSku+" 的各广告策略"+(_adskuMetric==="sales"?"归因销售占它 GMV 的比例":"花费占它广告花费的比例")+"；广告花费 "+fmtRub(d.totalSpend||0)+" ₽，GMV "+fmtGmv(d.skuGmv||0)+" ₽"
+        :(STATE.shop?"所选店铺全部 "+items.length+" 个有广告的 SKU":word+"最高的 "+items.length+" 个 SKU")+"，每天占全部 SKU 广告"+word+"的比例";
+      $("ask").classList.toggle("none",!items.length); $("ask").classList.toggle("lock",!!_adskuPick);
+      var old=echarts.getInstanceByDom($("ch-adsku")); if(old) old.dispose();
+      if(!items.length) return;
+      drawRing(); drawRank(); drawAskChart(); focusAsk(_adskuPick||items[0].key);
+    }).catch(function(e){ if(req===_adskuReq) info.textContent="查询失败："+e.message; });
+  }
+  var ASK_TOP=10;       // 环和背景线最多画 10 个，其余并成「其余」
+  // 按名次从青到蓝到紫取色；第 11 名起用中性色
+  function askColor(i){
+    if(i>=ASK_TOP) return C.axis;
+    var st=C.ramp, q=i/Math.max(1,Math.min(ASK_TOP,ASK.items.length)-1)*(st.length-1), a=Math.min(st.length-2,Math.floor(q)), k=q-a;
+    return "#"+[1,3,5].map(function(p){ var x=parseInt(st[a].substr(p,2),16), y=parseInt(st[a+1].substr(p,2),16); return ("0"+Math.round(x+(y-x)*k).toString(16)).slice(-2); }).join("");
+  }
+  function askAt(key){ for(var i=0;i<ASK.items.length;i++) if(ASK.items[i].key===key) return i; return 0; }
+
+  // 占比环：一段一个 SKU，当前这段加粗发光，中心显示它的占比
+  function drawRing(){
+    var top=ASK.items.slice(0,ASK_TOP), sum=total(top.map(function(s){ return s.avg; })), rest=Math.max(0,100-sum), all=Math.max(100,sum), R=112, deg=-90, svg="", hit="";
+    function arc(key,share,color,i){
+      var w=share/all*360, gap=Math.min(1.1,w*.2), a=deg+gap, b=deg+w-gap; deg+=w;
+      if(w<.4) return;
+      if(b-a>359) b=a+359;
+      var path=' d="M'+pt(R,a)+"A"+R+","+R+" 0 "+(b-a>180?1:0)+" 1 "+pt(R,b)+'"/>';
+      svg+='<path class="'+(key?"":"rest")+'" data-key="'+esc(key)+'" style="--c:'+color+';--i:'+i+'" pathLength="100"'+path;
+      if(key) hit+='<path class="hit" data-key="'+esc(key)+'"'+path;      // 点击层固定不动：可见的弧变粗途中会点不中
+    }
+    top.forEach(function(s,i){ arc(s.key,s.avg,askColor(i),i); }); if(rest>=.1) arc("",rest,C.axis,top.length);
+    $("askRing").innerHTML='<svg viewBox="-150 -150 300 300" aria-hidden="true"><circle class="t1" r="140"/><circle class="t2" r="88"/>'+svg+hit+'</svg><div class="ask-mid"><b id="askMidV"></b><span id="askMidN"></span></div>';
+    var bars=ASK.bars;
+    $("askSum").innerHTML='<span><small>'+ASK.sumName+'</small><b>'+fmtGmv(total(bars))+' ₽</b></span>'+(bars.length>1?sparkSvg(bars):"");
+  }
+  function drawRank(){
+    var max=ASK.items.reduce(function(m,s){ return Math.max(m,s.avg); },0);
+    $("adskuList").innerHTML=ASK.items.map(function(s,i){
+      return '<button type="button" class="ask-row" data-key="'+esc(s.key)+'" aria-pressed="false" style="--c:'+askColor(i)+';--i:'+Math.min(i,12)+'">'+
+        '<span class="ask-no">'+(i+1)+'</span><span class="ask-nm"><b title="'+esc(s.name)+'">'+esc(s.name)+'</b>'+(s.sub?'<small>'+esc(s.sub)+'</small>':"")+'</span>'+
+        '<span class="ask-tr"><i style="width:'+(max?s.avg/max*100:0).toFixed(1)+'%"></i></span><b class="ask-pc">'+s.avg.toFixed(1)+'%</b><span class="ask-tm"></span></button>';
+    }).join("");
+  }
+  // 大折线：其余 SKU 是淡背景线，当前 SKU 是一条发光的主线（换 SKU 时主线平滑变形）；只有一天时改成各 SKU 金额柱图
+  function drawAskChart(){
+    var c=ASK.chart=echarts.init($("ch-adsku")), days=ASK.days, one=days.length===1, top=ASK.items.slice(0,ASK_TOP);
+    if(one){
+      c.setOption({grid:{left:52,right:12,top:26,bottom:28},
+        xAxis:Object.assign(catAxis(top.map(function(s){ return s.sub||s.name; })),{boundaryGap:true}),
+        yAxis:Object.assign({},axisCommon(),{type:"value",axisLabel:{color:C.axis,fontSize:11,formatter:function(v){ return v>=1000?v/1000+"K":v; }}}),
+        series:[{id:"one",type:"bar",barMaxWidth:34,data:[],label:{show:true,position:"top",color:C.sub,fontSize:11,formatter:function(p){ return fmtGmv(p.value); }}}]});
+      return;
+    }
+    FX.flow(c,{min:.5});      // 只有主线带光点
+    var x=catAxis(days); x.axisLabel.formatter=function(d){ return d.slice(5); };
+    c.setOption({grid:{left:44,right:62,top:30,bottom:26}, xAxis:x,
+      yAxis:Object.assign({},axisCommon(),{type:"value",min:0,axisLabel:{color:C.axis,fontSize:11,formatter:"{value}%"}}),
+      tooltip:tip(function(p){
+        var i=p[0].dataIndex, at=ASK.at;
+        return '<b>'+days[i]+'</b>　'+ASK.barName+" "+fmtRub(ASK.bars[i]||0)+" ₽"+ASK.items.map(function(s,k){ return [s,k]; })
+          .filter(function(x){ return x[0].v[i]!=null&&(x[1]<ASK_TOP||x[0].key===at); }).sort(function(a,b){ return b[0].v[i]-a[0].v[i]; }).map(function(x){ var s=x[0], on=s.key===at;
+            return '<div style="opacity:'+(on?1:.72)+(on?";margin:3px -6px 0;padding:1px 6px 5px;border-radius:7px;background:"+hexA(askColor(x[1]),.2):"")+'">'+dotRow(askColor(x[1]),esc(s.name)+(s.sub?" "+esc(s.sub):""),s.v[i]+"%"+(s.amt[i]?"　"+fmtRub(s.amt[i])+" ₽":""))+"</div>"; }).join("");
+      }),
+      series:top.map(function(s,i){ return {id:"b"+i,name:s.key,type:"line",data:s.v,smooth:.35,smoothMonotone:"x",showSymbol:false,connectNulls:true,silent:true,z:1,
+          lineStyle:{width:1.2,color:C.axis,opacity:.24},itemStyle:{color:C.axis,opacity:0},emphasis:{disabled:true},animationDuration:900}; })
+        .concat({id:"main",name:"_main",type:"line",data:[],smooth:.35,smoothMonotone:"x",connectNulls:true,z:5,emphasis:{disabled:true},symbol:"circle",showSymbol:days.length<=31,symbolSize:7,
+          animationDuration:FX.DRAW_MS,animationDurationUpdate:700,animationEasingUpdate:"cubicInOut"})});
+  }
+  function focusAsk(key){
+    if(!ASK||!ASK.items.length) return;
+    var i=askAt(key), s=ASK.items[i], color=askColor(i), hot=i<ASK_TOP?color:C.blue, many=ASK.days.length>1, box=$("ask");
+    ASK.at=s.key; box.style.setProperty("--c",hot);
+    box.querySelectorAll("[data-key]").forEach(function(e){ var on=e.getAttribute("data-key")===s.key||(i>=ASK_TOP&&e.classList.contains("rest")); e.classList.toggle("on",on); if(e.tagName==="BUTTON") e.setAttribute("aria-pressed",e.getAttribute("data-key")===_adskuPick); });
+    $("askMidV").textContent=s.avg.toFixed(1)+"%"; $("askMidN").textContent=many?"日均占比":"当天占比";
+    // 标题和关键数字
+    var amt=total(s.amt), hi=Math.max.apply(null,s.v.map(function(x){ return x||0; })), d=s.diff;
+    $("askHead").innerHTML='<div class="ask-id"><b>'+esc(s.name)+'</b>'+(s.sub?'<span>'+esc(s.sub)+' <button type="button" class="ask-copy" data-copy="'+esc(s.sub)+'">复制</button></span>':'<span>广告策略</span>')+'</div>'+
+      '<div class="ask-kv"><small>区间'+ASK.word+'</small><b>'+fmtGmv(amt)+' ₽</b></div>'+
+      (many?'<div class="ask-kv"><small>最高一天 '+(ASK.days[s.v.indexOf(hi)]||"").slice(5)+'</small><b>'+hi.toFixed(1)+'%</b></div>'+
+        '<div class="ask-kv"><small title="最后一天比第一天，单位：百分点">末日比首日</small><b>'+(d==null||Math.abs(d)<.05?"持平":(d>0?"▲ ":"▼ ")+Math.abs(d).toFixed(1))+'</b></div>':"");
+    var mix=s.strat.map(function(g){ return [g.name,amt?total(g.pct.map(function(p,k){ return (p||0)/100*(s.amt[k]||0); }))/amt*100:0]; })
+      .filter(function(g){ return g[1]>0; }).sort(function(a,b){ return b[1]-a[1]; }), OP=[100,70,46,28,16,10];
+    $("askMix").innerHTML=mix.length?'<div class="ask-seg">'+mix.map(function(g,k){ return '<i style="flex-grow:'+g[1].toFixed(2)+';--o:'+OP[Math.min(k,5)]+'%"></i>'; }).join("")+'</div>'+
+      '<p><small>'+ASK.word+'来自</small>'+mix.map(function(g,k){ return '<span style="--o:'+OP[Math.min(k,5)]+'%">'+esc(g[0])+' <b>'+g[1].toFixed(0)+'%</b></span>'; }).join("")+
+      '<button type="button" class="mini-btn" data-sku="'+esc(s.sub)+'">看每日策略 ›</button></p>':"";
+    if(ASK.chart.getHeight()!==$("ch-adsku").clientHeight) ASK.chart.resize();   // 下方策略条有无、换行会改变图的高度
+    if(!many){
+      ASK.chart.setOption({series:[{id:"one",data:ASK.items.slice(0,ASK_TOP).map(function(x,k){ return {value:x.amt[0]||0,itemStyle:{borderRadius:[7,7,0,0],opacity:k===i?1:.42,
+        color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:askColor(k)},{offset:1,color:hexA(askColor(k),.25)}])}}; })}]});
+      return;
+    }
+    // 纵轴跟着当前 SKU 缩放，占比小的也能看清起伏
+    var top=[2,4,5,8,10,15,20,25,30,40,50,60,80,100].filter(function(x){ return x>=hi*1.18; })[0]||Math.ceil(hi*1.1);
+    ASK.chart.setOption({yAxis:{max:top},series:[{id:"main",data:s.v,lineStyle:{width:ASK.days.length>31?2.2:3.4,color:hot,shadowColor:hexA(hot,C.glow),shadowBlur:C.glowBlur+6,shadowOffsetY:C.glowY},
+      itemStyle:{color:hot,borderColor:C.dotEdge,borderWidth:1.5},areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:hexA(hot,.38)},{offset:1,color:hexA(hot,0)}])},
+      markLine:{silent:true,symbol:"none",animation:false,lineStyle:{color:hot,type:[4,5],width:1.2,opacity:.65},label:{position:"end",distance:16,color:C.sub,fontSize:11,lineHeight:15,formatter:"日均\n"+s.avg.toFixed(1)+"%"},data:[{yAxis:+s.avg.toFixed(2)}]},
+      markPoint:{silent:true,animation:false,symbol:"circle",symbolSize:1,itemStyle:{color:hot},label:{show:true,position:"top",distance:9,color:C.ink,fontSize:13,fontWeight:"bold",formatter:hi.toFixed(1)+"%"},data:[{coord:[s.v.indexOf(hi),hi]}]}}]});
+  }
+  function initAdSku(){
+    var input=$("adskuSku"), list=$("adskuList"), box=$("ask");
+    function pick(key){ _adskuPick=_adskuPick===key?"":key; box.classList.toggle("lock",!!_adskuPick); focusAsk(key); }
+    $("adskuMetric").addEventListener("click",function(e){ var b=e.target.closest("button[data-m]"); if(b) renderAdSkuTrend({metric:b.getAttribute("data-m")}); });
+    $("adskuGo").addEventListener("click",function(){ renderAdSkuTrend({sku:input.value}); });
+    input.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); renderAdSkuTrend({sku:input.value}); } });
+    $("adskuClear").addEventListener("click",function(){ renderAdSkuTrend({sku:""}); });
+    // 悬停预览；点击锁定（停止轮播），再点一次恢复轮播
+    box.addEventListener("click",function(e){
+      var k=e.target.closest("[data-key]"), b=e.target.closest("button");
+      if(k){ if(k.getAttribute("data-key")) pick(k.getAttribute("data-key")); return; }
+      if(!b) return;
+      if(b.hasAttribute("data-sku")) renderAdSkuTrend({sku:b.getAttribute("data-sku")});
+      else if(b.hasAttribute("data-copy")) _copyText(b.getAttribute("data-copy")).then(function(){ b.textContent="已复制"; setTimeout(function(){ b.textContent="复制"; },2000); });
+    });
+    box.addEventListener("mouseover",function(e){ var k=e.target.closest("[data-key]"); if(k&&!k.contains(e.relatedTarget)&&k.getAttribute("data-key")&&k.getAttribute("data-key")!==ASK.at) focusAsk(k.getAttribute("data-key")); });
+    box.addEventListener("mouseleave",function(){ if(_adskuPick&&ASK&&ASK.at!==_adskuPick) focusAsk(_adskuPick); });
+    list.addEventListener("animationend",function(e){ if(e.animationName==="askTimer") focusAsk(ASK.items[(askAt(ASK.at)+1)%Math.min(ASK_TOP,ASK.items.length)].key); });
+    new IntersectionObserver(function(es){ box.classList.toggle("seen",es[es.length-1].isIntersecting); },{threshold:.2}).observe(box);
   }
 
   function renderAll(){
@@ -1031,7 +1307,7 @@
 
   // ---------- 交互装配 ----------
   var _rt, ddShop, ddSku;
-  function resizeAll(){ _charts.forEach(function(c){ c.resize(); }); }
+  function resizeAll(){ _charts.forEach(function(c){ c.resize(); }); var k=echarts.getInstanceByDom($("ch-adsku")); if(k) k.resize(); }
   function resizeSoon(){ clearTimeout(_rt); _rt=setTimeout(resizeAll,240); }
   window.addEventListener("resize",resizeAll);
   // 关闭下拉时触发其 __onClose（多选店铺据此“关闭即应用”，避免每次勾选都整页重渲染）
@@ -1089,34 +1365,18 @@
     $("toggleBtn").addEventListener("click",toggleSidebar);
     $("backdrop").addEventListener("click",function(){ document.body.classList.remove("nav-open"); });
 
-    // 明细表：点预警徽标展开逐字段预警；点店铺行展开其 SKU；点 SKU 行展开其每日
-    $("detailBody").addEventListener("click",function(e){
-      var dbtn=e.target.closest(".detail-btn[data-rowidx]");
-      if(dbtn){ e.stopPropagation(); openDetail(+dbtn.getAttribute("data-rowidx")); return; }
-      var badge=e.target.closest(".abadge[data-akey]");
-      if(badge){ e.stopPropagation(); var ak=badge.getAttribute("data-akey");
-        openAlert[ak]=!openAlert[ak]; refreshRows(); return; }
-      var row=e.target.closest("tr.grp-row"); if(!row) return;
-      if(row.classList.contains("grp-sku")){ var k=row.getAttribute("data-sku"); openSku[k]=!openSku[k]; }
-      else { var t=row.getAttribute("data-top"); openTop[t]=!openTop[t]; }
-      refreshRows();
-    });
-    var ea=$("expandAll"), ca=$("collapseAll");
-    if(ea) ea.addEventListener("click",function(){ setAllGroups(true); });
-    if(ca) ca.addEventListener("click",function(){ setAllGroups(false); });
-    // "详情"弹窗关闭：× 按钮 / 点遮罩空白处 / Esc
-    var dmClose=$("dmClose"); if(dmClose) dmClose.addEventListener("click",closeDetail);
-    var dmMask=$("detailModal");
-    if(dmMask) dmMask.addEventListener("click",function(e){ if(e.target===dmMask) closeDetail(); });
-    document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeDetail(); });
-    // 广告SKU占比趋势：花费/销售 切换 + 单品SKU搜索 + 返回前10
-    var adskuSeg=$("adskuMetric");
-    if(adskuSeg) adskuSeg.addEventListener("click",function(e){ var b=e.target.closest("button[data-m]"); if(b) renderAdSkuTrend({metric:b.getAttribute("data-m")}); });
-    var adskuGo=$("adskuGo"), adskuSkuIn=$("adskuSku"), adskuClear=$("adskuClear");
-    if(adskuGo) adskuGo.addEventListener("click",function(){ renderAdSkuTrend({sku:adskuSkuIn?adskuSkuIn.value:""}); });
-    if(adskuSkuIn) adskuSkuIn.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); renderAdSkuTrend({sku:adskuSkuIn.value}); } });
-    if(adskuClear) adskuClear.addEventListener("click",function(){ if(adskuSkuIn) adskuSkuIn.value=""; renderAdSkuTrend({sku:""}); });
+    initDetail();
+    $("alertList").addEventListener("click",function(e){ var b=e.target.closest(".al[data-sid]"); if(b) openShop(b.getAttribute("data-sid")); });
   }
+
+  // 切换主题：用已有数据换色重画，保留卡片联动状态
+  window.addEventListener("themechange",function(){
+    C=PALETTE[THEME.isLight()?"light":"dark"];
+    if(!S) return;
+    var keep=activeKpi; clearKpi(); disposeCharts();
+    renderKpis(true); renderCore(); renderRisk(); renderRank(); renderAd(); renderAdSkuTrend();
+    if(keep) selectKpi(keep,true);
+  });
 
   function boot(){
     skeletonKpis(); skeletonTable();
@@ -1124,13 +1384,15 @@
       ME=me;
       $("svName").textContent=me.name; $("svRole").textContent=me.username;
       $("svAva").textContent=me.username.charAt(0).toUpperCase();
+      $("hudDate").textContent=me.today;
+      (function clock(){ $("hudClock").textContent=new Date().toLocaleTimeString("zh-CN",{hour12:false}); setTimeout(clock,1000); })();
       setPreset(7); initNav();   // 默认近7天
       $("logoutBtn").addEventListener("click",function(e){ e.preventDefault();
         fetch("/api/logout",{method:"POST"}).then(function(){ location.href="/login"; });
       });
       return Promise.all([loadShops(), loadRules()]);
     }).then(function(){
-      renderRules(); initFilters();
+      renderRules(); initRules(); initAdSku(); initFilters();
       return rebuildSku();
     }).then(renderAll).catch(function(e){ $("rangeHint").textContent="加载失败："+e.message; });
   }
