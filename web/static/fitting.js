@@ -13,10 +13,10 @@ import {
 } from "./vendor/three.min.js";
 
 const BASE = "/static/fitting/";
-const DEFAULT = { top: "tee", bottom: "jeans", shoes: "flats", hair: "hair_long" };
+const DEFAULT = { top: "tee", bottom: "jeans", shoes: "flats", hair: "hair_bob" };
 const REQUIRED = new Set(["hair"]);          // 只能换、不能脱
 const SWEEP_MS = 1100;
-const VIEWS = { full: [.80, 5.7], upper: [1.36, 2.5], feet: [.16, 1.9] };     // [看向的高度, 距离]
+const VIEWS = { full: [.84, 5.9], upper: [1.46, 2.4], feet: [.16, 1.9] };     // [看向的高度, 距离]
 const $ = (id) => document.getElementById(id);
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -44,13 +44,13 @@ const camera = new PerspectiveCamera(26, 1, .1, 30);
 const controls = new OrbitControls(camera, canvas);
 Object.assign(controls, { enableDamping: true, enablePan: false, minDistance: 1, maxDistance: 7, minPolarAngle: .6, maxPolarAngle: 1.62, autoRotateSpeed: 1.6 });
 
-scene.add(new HemisphereLight(0xffffff, 0x8899bb, lite ? 1.9 : .45));
+scene.add(new HemisphereLight(0xffffff, 0x8899bb, lite ? 2.4 : .45));
 const key = new DirectionalLight(0xfff4e8, 1.9);
 key.position.set(1.6, 3.2, 2.8);
 key.target.position.set(0, .9, 0);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
-Object.assign(key.shadow.camera, { left: -1.1, right: 1.1, top: 1.3, bottom: -1.3, near: .5, far: 8 });
+Object.assign(key.shadow.camera, { left: -1.1, right: 1.1, top: 1.4, bottom: -1.3, near: .5, far: 8 });
 key.shadow.normalBias = .012;
 key.shadow.bias = -.0004;
 key.shadow.radius = 4;
@@ -396,11 +396,17 @@ $("shot").onclick = () => {
 
 // ---------- 循环 ----------
 /** 窄屏时把相机拉远，保证模特完整可见。 */
+const liteScale = [1.1, .9, .7];              // 流畅画质的清晰度，带不动就逐级下调
+let slow = 0;
+function keepSmooth(ms) {                     // 连续约 40 帧都慢于每秒 28 帧才降，偶尔卡一下不算
+  slow = ms > 36 ? slow + 1 : Math.max(0, slow - 2);
+  if (slow > 40 && liteScale.length > 1) { liteScale.shift(); slow = 0; resize(); }
+}
 const fitScale = () => Math.max(1, .62 / camera.aspect);
 function resize() {
   const { clientWidth: w, clientHeight: h } = canvas;
   if (!w || !h) return;
-  renderer.setPixelRatio(lite ? .8 : Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(lite ? liteScale[0] : Math.min(devicePixelRatio, 2));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
@@ -414,11 +420,12 @@ const timer = new Timer();
 renderer.setAnimationLoop(() => {             // 标签页隐藏时浏览器会自动停掉
   timer.update();
   const dt = Math.min(timer.getDelta(), .1);
+  if (lite) keepSmooth(dt * 1000);
   if (!still.matches) mixer?.update(dt);
   if (sweep) {
     sweep.t += dt * 1000 / SWEEP_MS;
     const e = sweep.t * sweep.t * (3 - 2 * sweep.t);
-    uCut.value = -.05 + e * 1.95;
+    uCut.value = -.05 + e * 2.15;
     model.position.y = sweep.from + (lift - sweep.from) * Math.min(1, e * 8);
     if (sweep.t >= 1) finishSweep();
   }

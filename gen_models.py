@@ -4,9 +4,10 @@
 
   <素材目录>/src/    github.com/makehumancommunity/makehuman 的 makehuman/data 下这些文件：
                      3dobjs/base.obj  rigs/default.mhskel  rigs/default_weights.mhw
-                     targets/macrodetails/ 里 SHAPE 用到的 .target
+  <素材目录>/t/      同一仓库 makehuman/data/targets/ 里 SHAPE 用到的 .target，保持子目录
   <素材目录>/x/<包名>/  files.makehumancommunity.org/asset_packs/ 下的 zip 解压：
-                     makehuman_system_assets（目录名 system）、shirts01、pants01、dress01、shoes01（都选 _cc0 版）
+                     makehuman_system_assets（目录名 system）、shirts01、pants01、dress01、shoes01、
+                     skins01、hair01（都选 _cc0 版）
 
 运行：uv run --no-project --with numpy,scipy,pillow,trimesh,embreex python gen_models.py <素材目录> [款式 id ...]
 不写款式 id 时全部重新生成。
@@ -35,9 +36,24 @@ from scipy.spatial import cKDTree
 
 OUT = Path(__file__).parent / "web" / "static" / "fitting"
 N_BODY = 13380          # base.obj 里前 13380 个顶点是身体，后面是服装拟合用的辅助网格
-SHAPE = {"caucasian-female-young": 1.0, "female-young-averagemuscle-averageweight-maxheight": .22,
-         "universal-female-young-averagemuscle-minweight": .45}
-SKIN = "system/skins/young_caucasian_female/young_lightskinned_female_diffuse.png"
+# 体型和五官：键是 targets/ 下的文件名，* 表示左右两侧一起调；值是强度
+SHAPE = {
+    "macrodetails/caucasian-female-young": 0.5, "macrodetails/asian-female-young": 0.5,
+    "macrodetails/height/female-young-averagemuscle-averageweight-maxheight": 0.22,
+    "macrodetails/universal-female-young-averagemuscle-minweight": 0.45, "chin/chin-width-decr": 0.5, "chin/chin-triangle": 0.35,
+    "chin/chin-jaw-drop-decr": 0.25, "chin/chin-bones-decr": 0.45, "head/head-scale-horiz-decr": 0.2,
+    "eyes/*-eye-scale-incr": 0.55, "eyes/*-eye-height2-incr": 0.35, "eyes/*-eye-corner2-up": 0.1,
+    "nose/nose-scale-horiz-decr": 0.45, "nose/nose-width2-decr": 0.4, "nose/nose-width3-decr": 0.35,
+    "nose/nose-point-width-decr": 0.45, "nose/nose-hump-decr": 0.3, "nose/nose-point-up": 0.15, "nose/nose-scale-vert-decr": 0.2,
+    "mouth/mouth-upperlip-volume-incr": 0.3, "mouth/mouth-lowerlip-volume-incr": 0.25, "mouth/mouth-angles-up": 0.3,
+    "forehead/forehead-scale-vert-decr": 0.3, "measure/measure-shoulder-dist-decr": 0.35, "measure/measure-waist-circ-decr": 0.3,
+    "measure/measure-upperarm-circ-decr": 0.35, "measure/measure-thigh-circ-decr": 0.25, "armslegs/upperlegs-height-incr": 0.35,
+    "armslegs/lowerlegs-height-incr": 0.35, "neck/neck-scale-vert-incr": 0.3, "neck/neck-scale-horiz-decr": 0.35,
+    "torso/torso-scale-horiz-decr": 0.15, "eyebrows/eyebrows-angle-up": 1.3, "eyebrows/eyebrows-trans-up": 0,
+    "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4, "mouth/mouth-scale-horiz-incr": 0.2,
+}
+SKIN = "skins01/skins/onlytheghosts_young_eurasian_female"
+BROWS, LASHES = "system/eyebrows/eyebrow010", "system/eyelashes/eyelashes02"
 
 INK = [("黑", "#26282d"), ("白", "#f4f2ee"), ("雾蓝", "#7f9cc0"), ("酒红", "#8c2f3f"), ("橄榄", "#7c8259")]
 PRINT = [("紫藤", "#a99ae0"), ("珊瑚", "#f08a78"), ("湖蓝", "#62b5d6"), ("米白", "#efe6d6")]
@@ -68,9 +84,10 @@ ITEMS = [
     dict(id="boots", name="短靴", slot="shoes", layer=1, closed=True, src="shoes01/clothes/toigo_ankle_boots_female",
          colors=[("焦糖", "#9a6237"), ("黑", "#2b2c30"), ("米白", "#ece4d6")]),
     dict(id="loafers", name="乐福鞋", slot="shoes", layer=1, closed=True, src="system/clothes/shoes01", colors=[("原色", "#ffffff")], tint=False),
+    dict(id="hair_bob", name="内扣波波头", slot="hair", layer=5, src="hair01/hair/toigo_curled_under_bob", colors=HAIR),
+    dict(id="hair_bangs", name="齐刘海波波头", slot="hair", layer=5, src="hair01/hair/toigo_curled_under_bob_with_bangs", colors=HAIR[1:] + HAIR[:1]),
     dict(id="hair_long", name="长直发", slot="hair", layer=5, src="system/hair/long01", colors=HAIR),
     dict(id="hair_pony", name="马尾", slot="hair", layer=5, src="system/hair/ponytail01", colors=HAIR),
-    dict(id="hair_braid", name="侧编发", slot="hair", layer=5, src="system/hair/braid01", colors=HAIR[1:] + HAIR[:1]),
 ]
 SLOTS = [("top", "上衣"), ("bottom", "下装"), ("dress", "连衣裙"), ("outer", "外套"), ("shoes", "鞋"), ("hair", "发型")]
 
@@ -103,10 +120,11 @@ class Human:
     def __init__(self, src):
         v, self.vt, tri, self.tri_uv, groups = read_obj(src / "src" / "base.obj")
         for name, k in SHAPE.items():
-            for line in open(src / "src" / f"{name}.target"):
-                if line.strip() and line[0] != "#":
-                    i, x, y, z = line.split()
-                    v[int(i)] += k * np.array([float(x), float(y), float(z)])
+            for side in "lr" if "*" in name else " ":
+                for line in open(src / "t" / f"{name.replace('*', side)}.target"):
+                    if line.strip() and line[0] != "#":
+                        i, x, y, z = line.split()
+                        v[int(i)] += k * np.array([float(x), float(y), float(z)])
         keep = groups == "body"
         self.tri, self.tri_uv = tri[keep], self.tri_uv[keep]
         skel = json.load(open(src / "src" / "default.mhskel"))
@@ -348,9 +366,22 @@ def cloth_textures(folder, vt, tri_uv, tint, hair):
     return out
 
 
+def makeup(a, size):
+    """淡妆：唇色加深一点，两颊一点腮红。位置是贴图坐标，MakeHuman 的皮肤贴图布局都一样（脸横着放）。"""
+    u, v = np.meshgrid((np.arange(size) + .5) / size, (np.arange(size) + .5) / size)
+    red = a[..., 0] - a[..., 1]
+    near = np.exp(-(((u - .898) / .022) ** 4 + ((v - .516) / .030) ** 4))
+    base = np.median(red[near > .9])
+    lips = near * np.clip((red - base + 4) / 14, 0, 1)
+    a += lips[..., None] * .62 * (a * [.90, .58, .60] - a)
+    for cy in (.462, .568):
+        k = .30 * np.exp(-(((u - .880) / .020) ** 2 + ((v - cy) / .020) ** 2))
+        a += k[..., None] * (a * [1, .76, .78] - a)
+
+
 def skin_texture(human, src, size=2048):
     """在皮肤贴图上画打底背心和短裤，按三维高度划界，边缘平整。模特任何时候都不会裸露。"""
-    a = np.asarray(Image.open(src / "x" / SKIN).convert("RGB").resize((size, size), Image.LANCZOS)).astype(float)
+    a = np.asarray(Image.open(find(src / "x" / SKIN, material(src / "x" / SKIN)["diffuseTexture"])).convert("RGB").resize((size, size), Image.LANCZOS)).astype(float)
     head = dict(zip(human.bones, human.head))
     arm = sum(human.w[:N_BODY, i] for b, i in human.index.items() if re.match("upperarm|lowerarm|wrist|finger|shoulder", b))
     hip, bust = head["upperleg01.L"][1], human.v[8451][1]
@@ -359,6 +390,7 @@ def skin_texture(human, src, size=2048):
     face = uv_mask(human.vt, human.tri_uv[human.v[human.tri][:, :, 1].min(1) > head["neck02"][1]], size)
     even = np.median(tone[~face], axis=0)
     a = np.where(face[..., None], a, lum[..., None] + even + (tone - even) * .45)
+    makeup(a, size)
     px = (human.vt * [1, -1] + [0, 1]) * size
     # 三款发型都盖住的头皮涂成发根色，发缝里就不会露出白线
     scalp = np.ones(N_BODY, bool)
@@ -611,13 +643,17 @@ def make_body(src):
     h = get_human(src)
     g = Glb(h)
     g.mesh("body", h.v[:N_BODY], h.vt, h.tri, h.tri_uv, h.w[:N_BODY], {"color": skin_texture(h, Path(src))}, rough=.55, double=False)
-    sysd = Path(src) / "x" / "system"
-    for name, folder, tex, alpha in (("eyes", "eyes/high-poly", "eyes/materials/brown_eye.png", "MASK"),
-                                     ("brows", "eyebrows/eyebrow001", "eyebrows/eyebrow001/eyebrow001.png", "BLEND"),
-                                     ("lashes", "eyelashes/eyelashes01", "eyelashes/eyelashes01/eyelashes01.png", "BLEND")):
-        v, vt, tri, tri_uv, w, _ = fit(h, sysd / folder)
-        im = Image.open(sysd / tex).convert("RGBA" if alpha else "RGB")
+    x = Path(src) / "x"
+    for name, folder, alpha in (("eyes", "system/eyes/high-poly", "MASK"), ("brows", BROWS, "BLEND"), ("lashes", LASHES, "BLEND")):
+        v, vt, tri, tri_uv, w, _ = fit(h, x / folder)
+        tex = x / "system/eyes/materials/brownlight_eye.png" if name == "eyes" else find(x / folder, material(x / folder)["diffuseTexture"])
+        im = Image.open(tex).convert("RGBA")
         im.thumbnail((512, 512))
+        if name == "eyes":                        # 虹膜压深一些，远看才有神
+            e = np.asarray(im).astype(float)
+            iris = np.clip((e[..., 0] - e[..., 2] - 12) / 30, 0, 1)[..., None]
+            e[..., :3] *= 1 - .5 * iris
+            im = Image.fromarray(e.astype("uint8"))
         g.mesh(name, v, vt, tri, tri_uv, w, {"color": webp(im)}, rough=.15 if name == "eyes" else .9, alpha=alpha)
     g.animation("idle", *bake(h, idle, 7, 42))
     g.animation("walk", *bake(h, walk, 1.15, 30))
