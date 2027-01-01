@@ -189,6 +189,12 @@ async def login_page(request: Request):
     return FileResponse(WEB / "login.html", headers={"Cache-Control": "no-store"})
 
 
+@app.get("/fitting")
+async def fitting_page():
+    """3D 试衣间。不含经营数据，不需要登录。"""
+    return FileResponse(WEB / "fitting.html", headers={"Cache-Control": "no-store"})
+
+
 # 只挂静态资源目录；data/ 不对外
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
 

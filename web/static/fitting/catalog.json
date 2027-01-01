@@ -1,0 +1,512 @@
+{
+ "body": "e3713429",
+ "slots": [
+  {
+   "id": "top",
+   "name": "上衣"
+  },
+  {
+   "id": "bottom",
+   "name": "下装"
+  },
+  {
+   "id": "dress",
+   "name": "连衣裙"
+  },
+  {
+   "id": "outer",
+   "name": "外套"
+  },
+  {
+   "id": "shoes",
+   "name": "鞋"
+  },
+  {
+   "id": "hair",
+   "name": "发型"
+  }
+ ],
+ "items": [
+  {
+   "id": "tee",
+   "name": "基础 T 恤",
+   "slot": "top",
+   "rev": "1f8031d5",
+   "layer": 1,
+   "conflicts": [
+    "dress"
+   ],
+   "colors": [
+    {
+     "name": "白",
+     "hex": "#f4f2ee"
+    },
+    {
+     "name": "雾蓝",
+     "hex": "#7f9cc0"
+    },
+    {
+     "name": "酒红",
+     "hex": "#8c2f3f"
+    },
+    {
+     "name": "橄榄",
+     "hex": "#7c8259"
+    },
+    {
+     "name": "黑",
+     "hex": "#26282d"
+    }
+   ]
+  },
+  {
+   "id": "sweater",
+   "name": "罗纹毛衣",
+   "slot": "top",
+   "rev": "16cf1795",
+   "layer": 3,
+   "conflicts": [
+    "dress"
+   ],
+   "colors": [
+    {
+     "name": "燕麦",
+     "hex": "#dccbb0"
+    },
+    {
+     "name": "砖红",
+     "hex": "#b0483c"
+    },
+    {
+     "name": "藏青",
+     "hex": "#38486b"
+    },
+    {
+     "name": "炭灰",
+     "hex": "#4a4d53"
+    }
+   ]
+  },
+  {
+   "id": "camisole",
+   "name": "印花背心",
+   "slot": "top",
+   "rev": "011a846c",
+   "layer": 3,
+   "conflicts": [
+    "dress"
+   ],
+   "colors": [
+    {
+     "name": "珊瑚",
+     "hex": "#f08a78"
+    },
+    {
+     "name": "湖蓝",
+     "hex": "#62b5d6"
+    },
+    {
+     "name": "米白",
+     "hex": "#efe6d6"
+    },
+    {
+     "name": "紫藤",
+     "hex": "#a99ae0"
+    }
+   ]
+  },
+  {
+   "id": "shirt",
+   "name": "条纹衬衫",
+   "slot": "top",
+   "rev": "121b6b20",
+   "layer": 3,
+   "conflicts": [
+    "dress"
+   ],
+   "colors": [
+    {
+     "name": "藏青",
+     "hex": "#6f86b8"
+    },
+    {
+     "name": "酒红",
+     "hex": "#b3606e"
+    },
+    {
+     "name": "石墨",
+     "hex": "#8d9097"
+    }
+   ]
+  },
+  {
+   "id": "jeans",
+   "name": "直筒牛仔裤",
+   "slot": "bottom",
+   "rev": "6f351a4a",
+   "layer": 2,
+   "conflicts": [
+    "dress"
+   ],
+   "colors": [
+    {
+     "name": "牛仔蓝",
+     "hex": "#6f93c4"
+    },
+    {
+     "name": "深靛",
+     "hex": "#33466b"
+    },
+    {
+     "name": "水洗灰",
+     "hex": "#a9b0ba"
+    },
+    {
+     "name": "黑",
+     "hex": "#33353a"
+    }
+   ]
+  },
+  {
+   "id": "shorts",
+   "name": "牛仔短裤",
+   "slot": "bottom",
+   "rev": "35bfb797",
+   "layer": 2,
+   "conflicts": [
+    "dress"
+   ],
+   "colors": [
+    {
+     "name": "牛仔蓝",
+     "hex": "#6f93c4"
+    },
+    {
+     "name": "深靛",
+     "hex": "#33466b"
+    },
+    {
+     "name": "水洗灰",
+     "hex": "#a9b0ba"
+    },
+    {
+     "name": "黑",
+     "hex": "#33353a"
+    }
+   ]
+  },
+  {
+   "id": "skirt",
+   "name": "铅笔裙",
+   "slot": "bottom",
+   "rev": "3b382c8d",
+   "layer": 2,
+   "conflicts": [
+    "dress"
+   ],
+   "colors": [
+    {
+     "name": "黑",
+     "hex": "#26282d"
+    },
+    {
+     "name": "白",
+     "hex": "#f4f2ee"
+    },
+    {
+     "name": "雾蓝",
+     "hex": "#7f9cc0"
+    },
+    {
+     "name": "酒红",
+     "hex": "#8c2f3f"
+    },
+    {
+     "name": "橄榄",
+     "hex": "#7c8259"
+    }
+   ]
+  },
+  {
+   "id": "trousers",
+   "name": "羊毛长裤",
+   "slot": "bottom",
+   "rev": "2dc5dcd0",
+   "layer": 2,
+   "conflicts": [
+    "dress"
+   ],
+   "colors": [
+    {
+     "name": "炭灰",
+     "hex": "#4b4e55"
+    },
+    {
+     "name": "驼色",
+     "hex": "#b8946a"
+    },
+    {
+     "name": "藏青",
+     "hex": "#37445f"
+    },
+    {
+     "name": "米白",
+     "hex": "#e7dfd0"
+    }
+   ]
+  },
+  {
+   "id": "dress_floral",
+   "name": "印花大摆裙",
+   "slot": "dress",
+   "rev": "6668a337",
+   "layer": 2,
+   "conflicts": [
+    "top",
+    "bottom"
+   ],
+   "colors": [
+    {
+     "name": "紫藤",
+     "hex": "#a99ae0"
+    },
+    {
+     "name": "珊瑚",
+     "hex": "#f08a78"
+    },
+    {
+     "name": "湖蓝",
+     "hex": "#62b5d6"
+    },
+    {
+     "name": "米白",
+     "hex": "#efe6d6"
+    }
+   ]
+  },
+  {
+   "id": "dress_halter",
+   "name": "挂脖连衣裙",
+   "slot": "dress",
+   "rev": "927892b0",
+   "layer": 2,
+   "conflicts": [
+    "top",
+    "bottom"
+   ],
+   "colors": [
+    {
+     "name": "酒红",
+     "hex": "#a23545"
+    },
+    {
+     "name": "墨绿",
+     "hex": "#3f7561"
+    },
+    {
+     "name": "藏青",
+     "hex": "#40558c"
+    }
+   ]
+  },
+  {
+   "id": "dress_shift",
+   "name": "直身连衣裙",
+   "slot": "dress",
+   "rev": "c7999932",
+   "layer": 2,
+   "conflicts": [
+    "top",
+    "bottom"
+   ],
+   "colors": [
+    {
+     "name": "黑",
+     "hex": "#26282d"
+    },
+    {
+     "name": "白",
+     "hex": "#f4f2ee"
+    },
+    {
+     "name": "雾蓝",
+     "hex": "#7f9cc0"
+    },
+    {
+     "name": "酒红",
+     "hex": "#8c2f3f"
+    },
+    {
+     "name": "橄榄",
+     "hex": "#7c8259"
+    }
+   ]
+  },
+  {
+   "id": "jacket",
+   "name": "休闲夹克",
+   "slot": "outer",
+   "rev": "3881b189",
+   "layer": 4,
+   "conflicts": [],
+   "colors": [
+    {
+     "name": "军绿",
+     "hex": "#7c8567"
+    },
+    {
+     "name": "驼色",
+     "hex": "#b99468"
+    },
+    {
+     "name": "黑",
+     "hex": "#35373c"
+    },
+    {
+     "name": "牛仔蓝",
+     "hex": "#6a83a8"
+    }
+   ]
+  },
+  {
+   "id": "flats",
+   "name": "芭蕾平底鞋",
+   "slot": "shoes",
+   "rev": "e8dc69bb",
+   "layer": 1,
+   "conflicts": [],
+   "colors": [
+    {
+     "name": "黑",
+     "hex": "#2b2c30"
+    },
+    {
+     "name": "裸粉",
+     "hex": "#dba99a"
+    },
+    {
+     "name": "正红",
+     "hex": "#b8313a"
+    },
+    {
+     "name": "米白",
+     "hex": "#ece4d6"
+    }
+   ]
+  },
+  {
+   "id": "boots",
+   "name": "短靴",
+   "slot": "shoes",
+   "rev": "06245a59",
+   "layer": 1,
+   "conflicts": [],
+   "colors": [
+    {
+     "name": "焦糖",
+     "hex": "#9a6237"
+    },
+    {
+     "name": "黑",
+     "hex": "#2b2c30"
+    },
+    {
+     "name": "米白",
+     "hex": "#ece4d6"
+    }
+   ]
+  },
+  {
+   "id": "loafers",
+   "name": "乐福鞋",
+   "slot": "shoes",
+   "rev": "84b23d7f",
+   "layer": 1,
+   "conflicts": [],
+   "colors": [
+    {
+     "name": "原色",
+     "hex": "#ffffff"
+    }
+   ]
+  },
+  {
+   "id": "hair_long",
+   "name": "长直发",
+   "slot": "hair",
+   "rev": "560b837a",
+   "layer": 5,
+   "conflicts": [],
+   "colors": [
+    {
+     "name": "深棕",
+     "hex": "#6b4630"
+    },
+    {
+     "name": "黑",
+     "hex": "#2b2624"
+    },
+    {
+     "name": "亚麻金",
+     "hex": "#d8b27a"
+    },
+    {
+     "name": "酒红",
+     "hex": "#8a3a34"
+    }
+   ]
+  },
+  {
+   "id": "hair_pony",
+   "name": "马尾",
+   "slot": "hair",
+   "rev": "2689849a",
+   "layer": 5,
+   "conflicts": [],
+   "colors": [
+    {
+     "name": "深棕",
+     "hex": "#6b4630"
+    },
+    {
+     "name": "黑",
+     "hex": "#2b2624"
+    },
+    {
+     "name": "亚麻金",
+     "hex": "#d8b27a"
+    },
+    {
+     "name": "酒红",
+     "hex": "#8a3a34"
+    }
+   ]
+  },
+  {
+   "id": "hair_braid",
+   "name": "侧编发",
+   "slot": "hair",
+   "rev": "199867af",
+   "layer": 5,
+   "conflicts": [],
+   "colors": [
+    {
+     "name": "黑",
+     "hex": "#2b2624"
+    },
+    {
+     "name": "亚麻金",
+     "hex": "#d8b27a"
+    },
+    {
+     "name": "酒红",
+     "hex": "#8a3a34"
+    },
+    {
+     "name": "深棕",
+     "hex": "#6b4630"
+    }
+   ]
+  }
+ ]
+}

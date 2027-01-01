@@ -31,3 +31,17 @@ python main.py
 | `rules.py` | 预警规则和阈值 |
 | `web/index.html`、`web/login.html` | 看板页、登录页 |
 | `web/static/` | `app.js` 取数和图表，`stage.js` 中央核心，`fx.js` 动效，`theme.js` 深色/白色主题切换；`dashboard.css` 布局，`tech.css` 外观（两套主题色表在文件开头），`login.css` 登录页；`logo.svg` 系统图标（侧栏、登录页、浏览器标签页共用） |
+
+## 3D 试衣间
+
+打开 http://127.0.0.1:8020/fitting ，不需要登录。点衣服穿上，再点一次脱下；拖动旋转，滚轮缩放。
+
+| 路径 | 内容 |
+|---|---|
+| `web/fitting.html`、`web/static/fitting.js`、`fitting.css` | 页面、换装逻辑、布局 |
+| `web/static/fitting/` | 模特 `body.glb`、每件衣服一个 `.glb`、缩略图、衣橱清单 `catalog.json`，都由脚本生成，不要手改 |
+| `web/static/vendor/three.min.js` | Three.js 0.188.0（MIT），连同 OrbitControls、GLTFLoader、RoomEnvironment 打成一个文件 |
+| `gen_models.py` | 生成模特、衣服、动作和清单。加新款：在 `ITEMS` 里加一行再运行，素材下载位置见文件开头 |
+| `gen_thumbs.py` | 生成缩略图，重新生成模型后运行 |
+
+模特和衣服来自 MakeHuman 及其社区素材，均为 CC0 授权，可商用、无需署名。素材包里有个别款式的文件头写着 AGPL3，脚本会拒绝使用。
